@@ -1,6 +1,13 @@
 package com.deadrater.vitaflow.lab
 
+import android.content.Intent
 import android.os.Build
+import androidx.lifecycle.lifecycleScope
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -45,7 +52,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { LabTheme { LabApp() } }
+        setContent {
+            LabTheme {
+                val auth by AccountAuth.state.collectAsState()
+                LaunchedEffect(Unit) {
+                    AccountAuth.check(applicationContext)
+                    while(true){delay(60000);AccountAuth.check(applicationContext)}
+                }
+                val account=auth.account
+                if(account?.status=="approved") key(account.userId) { LabApp(account) }
+                else AuthGate(auth)
+            }
+        }
+        handleAuth(intent)
+    }
+    override fun onNewIntent(intent:Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAuth(intent)
+    }
+    private fun handleAuth(intent:Intent?) {
+        val uri=intent?.data ?: return
+        lifecycleScope.launch { AccountAuth.callback(applicationContext,uri) }
     }
 }
 
@@ -73,7 +101,7 @@ private fun LabTheme(content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LabApp() {
+private fun LabApp(account: AccessAccount) {
     var route by rememberSaveable { mutableStateOf(LabScreen.HOME.name) }
     val screen = LabScreen.fromRoute(route)
     val tabs = listOf(LabScreen.HOME, LabScreen.FOOD, LabScreen.HEALTH, LabScreen.SETTINGS)
@@ -120,6 +148,7 @@ private fun LabApp() {
                     )
                     Text(stringResource(R.string.home_intro), modifier = Modifier.padding(top = 8.dp))
                 }
+                item { AccountSettings(account) }
                 item { UpdatePanel() }
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {

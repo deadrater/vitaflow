@@ -204,4 +204,17 @@
     <string name="nav_food">Еда</string>
     <string name="nav_health">Здоровье</string>
     <string name="nav_settings">Настройки</string>
+    <string name="auth_private">Закрытый доступ</string>
+    <string name="auth_not_configured">В этой сборке не настроен Supabase.</string>
+    <string name="auth_google">Войти через Google</string>
+    <string name="auth_pending">Ожидает одобрения администратора</string>
+    <string name="auth_revoked">Доступ отозван</string>
+    <string name="auth_approved">Доступ разрешён</string>
+    <string name="auth_logout">Выйти из аккаунта</string>
+    <string name="auth_account">Аккаунт</string>
+    <string name="auth_local_note">Данные питания и здоровья остаются на устройстве. Для проверки доступа нужен интернет.</string>
+    <string name="auth_admin">Управление пользователями</string>
+    <string name="auth_approve">Разрешить доступ</string>
+    <string name="auth_revoke">Отозвать доступ</string>
+    <string name="auth_no_requests">Заявок пока нет</string>
 </resources>

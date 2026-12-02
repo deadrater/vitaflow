@@ -204,4 +204,17 @@
     <string name="nav_food">Food</string>
     <string name="nav_health">Health</string>
     <string name="nav_settings">Settings</string>
+    <string name="auth_private">Private access</string>
+    <string name="auth_not_configured">This build has no Supabase configuration.</string>
+    <string name="auth_google">Sign in with Google</string>
+    <string name="auth_pending">Awaiting administrator approval</string>
+    <string name="auth_revoked">Access revoked</string>
+    <string name="auth_approved">Approved</string>
+    <string name="auth_logout">Sign out</string>
+    <string name="auth_account">Account</string>
+    <string name="auth_local_note">Your food and health data stay on this device. Internet is required for access verification.</string>
+    <string name="auth_admin">User administration</string>
+    <string name="auth_approve">Approve access</string>
+    <string name="auth_revoke">Revoke access</string>
+    <string name="auth_no_requests">No requests yet</string>
 </resources>

@@ -66,6 +66,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run unit tests, lint and build APK
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: ./gradlew --no-daemon --stacktrace -PlabVersionCode=$((1000 + GITHUB_RUN_NUMBER)) :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
       - name: Upload debug APK
@@ -148,6 +151,8 @@ jobs:
       - name: Build signed APK
         if: steps.signing.outputs.enabled == 'true'
         env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           LAB_KEYSTORE_PATH: ${{ runner.temp }}/vitaflow-lab.jks
           LAB_KEYSTORE_PASSWORD: ${{ secrets.LAB_KEYSTORE_PASSWORD }}
           LAB_KEY_ALIAS: ${{ secrets.LAB_KEY_ALIAS }}

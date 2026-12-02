@@ -73,7 +73,7 @@ internal fun summarizeDay(meals: List<DiaryMeal>): DiaryDay {
     return DiaryDay(totals,NutrientTotal(amounts.takeIf { it.isNotEmpty() }?.sum(),energy.known,energy.expected))
 }
 
-private class DiaryDatabase(context: Context) : SQLiteOpenHelper(context, "vitaflow_diary.db", null, 1) {
+private class DiaryDatabase(context: Context, owner: String) : SQLiteOpenHelper(context, "vitaflow_diary_$owner.db", null, 1) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meals (id TEXT PRIMARY KEY NOT NULL, day TEXT NOT NULL, timestamp INTEGER NOT NULL, payload TEXT NOT NULL)")
         db.execSQL("CREATE INDEX meals_day_time ON meals(day,timestamp)")
@@ -85,19 +85,21 @@ private class DiaryDatabase(context: Context) : SQLiteOpenHelper(context, "vitaf
 
 internal object MealDiary {
     private val gson = Gson()
-    private var db: DiaryDatabase? = null
+    private val databases = mutableMapOf<String,DiaryDatabase>()
     private val changes = MutableStateFlow(0L)
     val revision = changes.asStateFlow()
 
-    @Synchronized private fun database(context: Context): DiaryDatabase =
-        db ?: DiaryDatabase(context.applicationContext).also { db = it }
+    @Synchronized private fun database(context: Context, owner: String): DiaryDatabase =
+        databases.getOrPut(owner) { DiaryDatabase(context.applicationContext, owner) }
 
-    suspend fun save(context: Context, meal: DiaryMeal) = withContext(Dispatchers.IO) {
+    suspend fun save(context: Context, meal: DiaryMeal) {
+        val owner = AccountAuth.owner()
+        withContext(Dispatchers.IO) {
         val values = ContentValues().apply {
             put("id",meal.id); put("day",meal.day); put("timestamp",meal.epochMillis)
             put("payload",gson.toJson(meal))
         }
-        val database = database(context).writableDatabase
+        val database = database(context,owner).writableDatabase
         val row = database.insertWithOnConflict("meals",null,values,SQLiteDatabase.CONFLICT_IGNORE)
         if (row == -1L) {
             // Only a duplicate of this ID may be treated as an idempotent success.
@@ -106,23 +108,33 @@ internal object MealDiary {
         }
         changes.update { it + 1 }
         Unit
+        }
     }
 
-    suspend fun forDay(context: Context, day: LocalDate): List<DiaryMeal> = withContext(Dispatchers.IO) {
-        database(context).readableDatabase.query("meals",arrayOf("payload"),"day=?",arrayOf(day.toString()),null,null,"timestamp DESC").use { cursor ->
+    suspend fun forDay(context: Context, day: LocalDate): List<DiaryMeal> {
+        val owner = AccountAuth.owner()
+        return withContext(Dispatchers.IO) {
+        database(context,owner).readableDatabase.query("meals",arrayOf("payload"),"day=?",arrayOf(day.toString()),null,null,"timestamp DESC").use { cursor ->
             buildList { while (cursor.moveToNext()) add(gson.fromJson(cursor.getString(0),DiaryMeal::class.java)) }
         }
-    }
-
-    suspend fun recent(context: Context): List<DiaryMeal> = withContext(Dispatchers.IO) {
-        database(context).readableDatabase.query("meals",arrayOf("payload"),null,null,null,null,"timestamp DESC","200").use { cursor ->
-            buildList { while(cursor.moveToNext()) add(gson.fromJson(cursor.getString(0),DiaryMeal::class.java)) }
         }
     }
 
-    suspend fun delete(context: Context, id: String) = withContext(Dispatchers.IO) {
-        database(context).writableDatabase.delete("meals","id=?",arrayOf(id))
+    suspend fun recent(context: Context): List<DiaryMeal> {
+        val owner = AccountAuth.owner()
+        return withContext(Dispatchers.IO) {
+        database(context,owner).readableDatabase.query("meals",arrayOf("payload"),null,null,null,null,"timestamp DESC","200").use { cursor ->
+            buildList { while(cursor.moveToNext()) add(gson.fromJson(cursor.getString(0),DiaryMeal::class.java)) }
+        }
+        }
+    }
+
+    suspend fun delete(context: Context, id: String) {
+        val owner = AccountAuth.owner()
+        withContext(Dispatchers.IO) {
+        database(context,owner).writableDatabase.delete("meals","id=?",arrayOf(id))
         changes.update { it + 1 }
         Unit
+        }
     }
 }

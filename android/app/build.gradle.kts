@@ -12,7 +12,13 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = providers.gradleProperty("labVersionCode").orNull?.toInt() ?: 2
-        versionName = "0.0.7-alpha"
+        versionName = "0.0.8-alpha"
+        val authUrl = System.getenv("SUPABASE_URL").orEmpty().trim().trimEnd('/')
+        val authKey = System.getenv("SUPABASE_PUBLISHABLE_KEY").orEmpty().trim()
+        require(authUrl.isEmpty() || authUrl.matches(Regex("https://[a-z0-9-]+[.]supabase[.]co"))) { "Invalid SUPABASE_URL" }
+        require(authKey.isEmpty() || authKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]+"))) { "Use only the Supabase publishable key" }
+        buildConfigField("String", "SUPABASE_URL", "\"$authUrl\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$authKey\"")
     }
 
     val signingPath = System.getenv("LAB_KEYSTORE_PATH")
