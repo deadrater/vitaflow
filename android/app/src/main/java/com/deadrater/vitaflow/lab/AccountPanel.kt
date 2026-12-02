@@ -45,6 +45,8 @@ internal fun AuthGate(view:AuthView){
             TextButton(onClick={scope.launch{AccountAuth.logout(context)}}){Text(stringResource(R.string.auth_logout))}
         }
         (error?:view.error)?.let{Text(it,color=MaterialTheme.colorScheme.error)}
+        Spacer(Modifier.height(20.dp))
+        UpdatePanel()
     }
 }
 

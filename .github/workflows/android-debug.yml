@@ -108,6 +108,8 @@ jobs:
       - name: Check signing configuration
         id: signing
         env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           LAB_KEYSTORE_B64: ${{ secrets.LAB_KEYSTORE_B64 }}
           LAB_KEYSTORE_PASSWORD: ${{ secrets.LAB_KEYSTORE_PASSWORD }}
           LAB_KEY_ALIAS: ${{ secrets.LAB_KEY_ALIAS }}
@@ -115,6 +117,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signed release skipped until Supabase access is configured."
+            exit 0
+          fi
           if [[ -z "$LAB_KEYSTORE_B64" || -z "$LAB_KEYSTORE_PASSWORD" || -z "$LAB_KEY_ALIAS" || -z "$LAB_KEY_PASSWORD" ]]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Signed releases disabled until all LAB signing secrets are configured."
