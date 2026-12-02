@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -83,10 +85,13 @@ private fun verifyApk(context: Context, file: File, update: LabUpdate) {
     check(trusted.isNotEmpty() && trusted == signatures(archive)) { "APK signature differs; install signed baseline once" }
 }
 
-private suspend fun downloadUpdate(context: Context, update: LabUpdate): File = withContext(Dispatchers.IO) {
+internal fun updateFile(context: Context, code: Int) = File(File(context.cacheDir, "updates"), "update-$code.apk")
+
+internal suspend fun downloadUpdate(context: Context, update: LabUpdate, progress: (Long, Long) -> Unit): File = withContext(Dispatchers.IO) {
     val directory = File(context.cacheDir, "updates").apply { mkdirs() }
-    val file = File(directory, "update.apk")
-    val temp = File(directory, "update.tmp.apk")
+    val file = updateFile(context, update.code)
+    require(update.code > BuildConfig.VERSION_CODE && update.url.startsWith(DOWNLOAD_PREFIX) && update.sha256.matches(Regex("[a-fA-F0-9]{64}")))
+    val temp = File(directory, "update-${update.code}.tmp.apk")
     file.delete()
     temp.delete()
     val digest = MessageDigest.getInstance("SHA-256")
@@ -94,17 +99,22 @@ private suspend fun downloadUpdate(context: Context, update: LabUpdate): File = 
     try {
         check(connection.responseCode == 200) { "HTTP ${connection.responseCode}" }
         check(connection.contentLengthLong <= MAX_APK) { "APK too large" }
+        val length = connection.contentLengthLong
         var total = 0L
+        var reported = 0L
+        progress(0, length)
         connection.inputStream.use { input ->
             temp.outputStream().use { output ->
                 val buffer = ByteArray(65536)
                 while (true) {
+                    coroutineContext.ensureActive()
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
                     check(total <= MAX_APK) { "APK too large" }
                     digest.update(buffer, 0, count)
                     output.write(buffer, 0, count)
+                    if (total - reported >= 262144) { progress(total, length); reported = total }
                 }
             }
         }
@@ -112,6 +122,7 @@ private suspend fun downloadUpdate(context: Context, update: LabUpdate): File = 
         check(actual.equals(update.sha256, ignoreCase = true)) { "SHA-256 mismatch" }
         verifyApk(context, temp, update)
         check(temp.renameTo(file)) { "Cannot save update" }
+        progress(total, total)
         file
     } finally {
         connection.disconnect()
@@ -135,48 +146,56 @@ private fun installUpdate(context: Context, file: File): Boolean {
 internal fun UpdatePanel() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val states by LabDownloads.states.collectAsState()
+    val transfer = states[DownloadKind.APK]
+    val requestingPermission = rememberDownloadPermission()
     var update by remember { mutableStateOf<LabUpdate?>(null) }
-    var downloaded by remember { mutableStateOf<File?>(null) }
     var status by remember { mutableIntStateOf(R.string.update_checking) }
-    var busy by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     fun checkNow() {
-        if (busy) return
-        busy = true
+        if (checking) return
+        checking = true
         error = null
         status = R.string.update_checking
         scope.launch {
             try {
                 update = checkRelease()
-                downloaded = null
                 status = if (update == null) R.string.update_current else R.string.update_found
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { error = e.javaClass.simpleName; status = R.string.update_error }
-            finally { busy = false }
+            finally { checking = false }
         }
     }
     LaunchedEffect(Unit) { checkNow() }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.update_title))
-            Text(stringResource(status))
+            Text(stringResource(if (transfer?.running == true) R.string.update_downloading else status))
             update?.let { Text(it.name) }
             error?.let { Text(it) }
-            TextButton(enabled = !busy, onClick = { checkNow() }) { Text(stringResource(R.string.update_check)) }
+            transfer?.takeIf { it.phase == DownloadPhase.FAILED }?.error?.let { Text(it) }
+            TextButton(enabled = !checking && transfer?.running != true, onClick = { checkNow() }) { Text(stringResource(R.string.update_check)) }
             val candidate = update
             if (candidate != null) {
-                Button(enabled = !busy, onClick = {
-                    busy = true
+                val file = updateFile(context, candidate.code)
+                val available = file.isFile
+                Button(enabled = !checking && transfer?.running != true, onClick = {
                     error = null
-                    scope.launch {
+                    if (available) {
                         try {
-                            val file = downloaded?.takeIf { it.exists() } ?: downloadUpdate(context, candidate).also { downloaded = it }
+                            verifyApk(context, file, candidate)
                             status = if (installUpdate(context, file)) R.string.update_install else R.string.update_allow
-                        } catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { error = e.message ?: e.javaClass.simpleName; status = R.string.update_error }
-                        finally { busy = false }
+                        } catch (e: Exception) {
+                            file.delete()
+                            error = e.message ?: e.javaClass.simpleName
+                            status = R.string.update_error
+                        }
+                    } else {
+                        LabDownloads.startApk(context, candidate)
+                        requestingPermission()
                     }
-                }) { Text(stringResource(if (busy) R.string.update_downloading else R.string.update_button)) }
+                }) { Text(stringResource(if (available) R.string.download_install_now else R.string.update_button)) }
             }
         }
     }

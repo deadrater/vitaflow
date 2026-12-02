@@ -77,6 +77,7 @@ private fun LabApp() {
 
     Scaffold(
         topBar = {
+            Column {
             TopAppBar(
                 title = { Text(stringResource(screen.titleRes())) },
                 navigationIcon = {
@@ -87,6 +88,8 @@ private fun LabApp() {
                     }
                 }
             )
+            GlobalDownloadBar()
+            }
         }
     ) { padding ->
         if (screen == LabScreen.HOME) {

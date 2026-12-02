@@ -69,7 +69,7 @@
     <string name="ai_ready">Модель установлена и проверена при загрузке.</string>
     <string name="ai_missing">Модель не установлена</string>
     <string name="ai_unsupported">Для прототипа нужен 64-битный ARM.</string>
-    <string name="ai_model_privacy">Скачивается только модель. Фото и описания остаются на телефоне. Не закрывайте экран во время загрузки и анализа.</string>
+    <string name="ai_model_privacy">Скачивается только модель. Фото и описания остаются на телефоне. Загрузка продолжается в фоне. Не закрывайте экран во время анализа.</string>
     <string name="ai_progress">%1$d / %2$d МиБ</string>
     <string name="ai_cancel">Отменить</string>
     <string name="ai_download">Скачать модель</string>
@@ -87,4 +87,14 @@
     <string name="ai_grams">≈ %1$.0f г</string>
     <string name="ai_unknown_mass">Масса неизвестна</string>
     <string name="ai_raw">Исходный ответ модели</string>
+    <string name="download_channel">Загрузки VITAFLOW</string>
+    <string name="download_results_channel">Результаты загрузок</string>
+    <string name="download_model">Модель ИИ</string>
+    <string name="download_apk">Обновление приложения</string>
+    <string name="download_preparing">Подготовка загрузки…</string>
+    <string name="download_cancel_kind">Отменить: %1$s</string>
+    <string name="download_install_ready">APK проверен. Откройте VITAFLOW для установки.</string>
+    <string name="download_complete">Загрузка завершена</string>
+    <string name="download_failed">Ошибка загрузки</string>
+    <string name="download_install_now">Установить скачанное обновление</string>
 </resources>

@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -34,9 +33,12 @@ internal fun LocalAiPanel(showFood: Boolean) {
     val scope = rememberCoroutineScope()
     var ready by remember { mutableStateOf(LocalMealModel.ready(context)) }
     var busy by remember { mutableStateOf(false) }
-    var downloading by remember { mutableStateOf(false) }
-    var progress by remember { mutableLongStateOf(0L) }
-    var job by remember { mutableStateOf<Job?>(null) }
+    val states by LabDownloads.states.collectAsState()
+    val transfer = states[DownloadKind.MODEL]
+    val downloading = transfer?.running == true
+    val progress = transfer?.bytes ?: 0L
+    val requestPermission = rememberDownloadPermission()
+    LaunchedEffect(transfer?.phase) { ready = LocalMealModel.ready(context) }
     var error by remember { mutableStateOf<String?>(null) }
     var gpu by remember { mutableStateOf(false) }
     var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -44,21 +46,13 @@ internal fun LocalAiPanel(showFood: Boolean) {
     var result by remember { mutableStateOf<LocalMealModel.Analysis?>(null) }
     val supported = LocalMealModel.supported()
     fun install(uri: Uri?) {
-        if (busy) return
-        busy = true
-        downloading = true
-        progress = 0
+        if (busy || downloading) return
         error = null
-        job = scope.launch {
-            try { LocalMealModel.install(context, uri) { progress = it } }
-            catch (e: CancellationException) { throw e }
-            catch (e: Exception) { error = e.message ?: e.javaClass.simpleName }
-            finally {
-                ready = LocalMealModel.ready(context)
-                busy = false
-                downloading = false
-            }
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
+        LabDownloads.startModel(context, uri)
+        requestPermission()
     }
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { install(it) } }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { selected ->
@@ -78,12 +72,12 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 if (downloading) {
                     LinearProgressIndicator(progress = { (progress.toDouble() / LocalMealModel.SIZE).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                     Text(stringResource(R.string.ai_progress, progress / (1024 * 1024), LocalMealModel.SIZE / (1024 * 1024)))
-                    TextButton(onClick = { job?.cancel() }) { Text(stringResource(R.string.ai_cancel)) }
+                    TextButton(onClick = { LabDownloads.cancel(context, DownloadKind.MODEL) }) { Text(stringResource(R.string.ai_cancel)) }
                 } else if (!ready) {
                     Button(enabled = supported && !busy, onClick = { install(null) }) { Text(stringResource(R.string.ai_download)) }
                     TextButton(enabled = supported && !busy, onClick = { modelPicker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.ai_import)) }
                 } else {
-                    TextButton(enabled = !busy, onClick = {
+                    TextButton(enabled = !busy && !downloading, onClick = {
                         busy = true
                         scope.launch {
                             try { LocalMealModel.remove(context); ready = false; result = null }
@@ -108,14 +102,14 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 value = description,
                 onValueChange = { description = it.take(1500); result = null },
                 label = { Text(stringResource(R.string.ai_meal_description)) },
-                enabled = !busy,
+                enabled = !busy && !downloading,
                 modifier = Modifier.fillMaxWidth()
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !gpu, enabled = !busy, onClick = { gpu = false }, label = { Text("CPU") })
                 FilterChip(selected = gpu, enabled = !busy, onClick = { gpu = true }, label = { Text("GPU") })
             }
-            Button(enabled = ready && supported && !busy && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
+            Button(enabled = ready && supported && !busy && !downloading && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
                 busy = true
                 error = null
                 result = null
@@ -151,6 +145,7 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 }
             }
         }
+        transfer?.takeIf { it.phase == DownloadPhase.FAILED }?.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }

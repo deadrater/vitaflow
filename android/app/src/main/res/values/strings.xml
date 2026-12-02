@@ -69,7 +69,7 @@
     <string name="ai_ready">Model installed and verified on import.</string>
     <string name="ai_missing">Model not installed</string>
     <string name="ai_unsupported">This prototype requires a 64-bit ARM device.</string>
-    <string name="ai_model_privacy">Only the model is downloaded. Photos and descriptions stay on this phone. Keep this screen open during download and inference.</string>
+    <string name="ai_model_privacy">Only the model is downloaded. Photos and descriptions stay on this phone. Downloads continue in the background. Keep the screen open during inference.</string>
     <string name="ai_progress">%1$d / %2$d MiB</string>
     <string name="ai_cancel">Cancel</string>
     <string name="ai_download">Download model</string>
@@ -87,4 +87,14 @@
     <string name="ai_grams">≈ %1$.0f g</string>
     <string name="ai_unknown_mass">Mass unknown</string>
     <string name="ai_raw">Raw model response</string>
+    <string name="download_channel">VITAFLOW downloads</string>
+    <string name="download_results_channel">Download results</string>
+    <string name="download_model">AI model</string>
+    <string name="download_apk">App update</string>
+    <string name="download_preparing">Preparing download…</string>
+    <string name="download_cancel_kind">Cancel %1$s</string>
+    <string name="download_install_ready">APK verified. Open VITAFLOW to install.</string>
+    <string name="download_complete">Download complete</string>
+    <string name="download_failed">Download failed</string>
+    <string name="download_install_now">Install downloaded update</string>
 </resources>
