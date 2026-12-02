@@ -15,6 +15,6 @@ class LabScreenTest {
 
     @Test fun moduleListExcludesHome() {
         assertFalse(LabScreen.modules.contains(LabScreen.HOME))
-        assertEquals(7, LabScreen.modules.size)
+        assertEquals(8, LabScreen.modules.size)
     }
 }

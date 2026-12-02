@@ -169,4 +169,26 @@
     <string name="smart_reserve_note">Настраиваемая надбавка, а не измеренная погрешность или гарантированная верхняя граница. Масса и БЖУ не меняются.</string>
     <string name="smart_manual">Дополнительно: ручной расчёт</string>
     <string name="smart_close_manual">Скрыть ручной расчёт</string>
+    <string name="diary_title">Дневник питания</string>
+    <string name="diary_description">Приёмы пищи и суточная статистика. Данные хранятся на телефоне.</string>
+    <string name="diary_breakfast">Завтрак</string>
+    <string name="diary_lunch">Обед</string>
+    <string name="diary_dinner">Ужин</string>
+    <string name="diary_snack">Перекус</string>
+    <string name="diary_saved">Сохранено в дневник</string>
+    <string name="diary_save">Сохранить в дневник</string>
+    <string name="diary_name">Название блюда</string>
+    <string name="diary_partial_save">Часть данных неизвестна. Сохранить неполный расчёт?</string>
+    <string name="diary_confirm">Сохранить</string>
+    <string name="diary_today">Сегодня</string>
+    <string name="diary_add">Добавить приём пищи</string>
+    <string name="diary_loading">Загрузка дневника…</string>
+    <string name="diary_day_total">Итого за день</string>
+    <string name="diary_empty">За этот день пока нет приёмов пищи.</string>
+    <string name="diary_estimated">Приблизительная оценка</string>
+    <string name="diary_hide">Скрыть подробности</string>
+    <string name="diary_details">Подробнее</string>
+    <string name="diary_delete">Удалить приём пищи</string>
+    <string name="diary_technical">Технические подробности</string>
+    <string name="diary_manual_name">Приём пищи</string>
 </resources>

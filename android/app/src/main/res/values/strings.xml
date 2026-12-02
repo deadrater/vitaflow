@@ -169,4 +169,26 @@
     <string name="smart_reserve_note">A configurable allowance, not a measured error or guaranteed upper bound. Macros and mass are unchanged.</string>
     <string name="smart_manual">Advanced: manual calculation</string>
     <string name="smart_close_manual">Hide manual calculation</string>
+    <string name="diary_title">Food diary</string>
+    <string name="diary_description">Meals and daily nutrition. Stored on this device.</string>
+    <string name="diary_breakfast">Breakfast</string>
+    <string name="diary_lunch">Lunch</string>
+    <string name="diary_dinner">Dinner</string>
+    <string name="diary_snack">Snack</string>
+    <string name="diary_saved">Saved to diary</string>
+    <string name="diary_save">Save to diary</string>
+    <string name="diary_name">Meal name</string>
+    <string name="diary_partial_save">Some values are unknown. Save as an incomplete estimate?</string>
+    <string name="diary_confirm">Save</string>
+    <string name="diary_today">Today</string>
+    <string name="diary_add">Add meal</string>
+    <string name="diary_loading">Loading diary…</string>
+    <string name="diary_day_total">Daily total</string>
+    <string name="diary_empty">No meals recorded for this day.</string>
+    <string name="diary_estimated">Estimated nutrition</string>
+    <string name="diary_hide">Hide details</string>
+    <string name="diary_details">Details</string>
+    <string name="diary_delete">Delete meal</string>
+    <string name="diary_technical">Technical details</string>
+    <string name="diary_manual_name">Meal</string>
 </resources>

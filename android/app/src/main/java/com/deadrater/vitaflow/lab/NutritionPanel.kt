@@ -127,6 +127,9 @@ internal fun NutritionEditor(meal: MealEstimate? = null, enabled: Boolean = true
                 }
                 if (showMicros) Nutrient.entries.drop(6).forEach { nutrient -> NutrientLine(nutrient, totals.getValue(nutrient)) }
                 Text(stringResource(R.string.nutr_source), style = MaterialTheme.typography.bodySmall)
+                DiarySaveButton(meal?.name ?: rows.firstOrNull()?.selected?.display(ru) ?: stringResource(R.string.diary_manual_name),
+                    rows.map { WeighedFood(it.selected, parseGrams(it.grams)) }, rows.map { it.query },
+                    reserve = false, estimated = rows.any { it.estimated }, enabled = enabled)
             }
         }
     }

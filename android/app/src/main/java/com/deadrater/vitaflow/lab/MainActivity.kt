@@ -121,7 +121,7 @@ private fun LabApp() {
                             Text(stringResource(module.titleRes()), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(module.descriptionRes()), style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                stringResource(if (module in listOf(LabScreen.DEBUG, LabScreen.HEALTH, LabScreen.FOOD, LabScreen.AI, LabScreen.NUTRITION)) R.string.status_available else R.string.status_planned),
+                                stringResource(if (module in listOf(LabScreen.DEBUG, LabScreen.HEALTH, LabScreen.FOOD, LabScreen.AI, LabScreen.NUTRITION, LabScreen.DIARY)) R.string.status_available else R.string.status_planned),
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -142,6 +142,8 @@ private fun LabApp() {
                     item { HealthInspector() }
                 } else if (screen == LabScreen.FOOD || screen == LabScreen.AI) {
                     item { LocalAiPanel(showFood = screen == LabScreen.FOOD) }
+                } else if (screen == LabScreen.DIARY) {
+                    item { DiaryPanel(onAdd = { route = LabScreen.FOOD.name }) }
                 } else if (screen == LabScreen.NUTRITION) {
                     item { NutritionEditor() }
                 } else {
@@ -194,6 +196,7 @@ private fun LabScreen.titleRes(): Int = when (this) {
     LabScreen.HEALTH -> R.string.health_title
     LabScreen.FOOD -> R.string.food_title
     LabScreen.AI -> R.string.ai_title
+    LabScreen.DIARY -> R.string.diary_title
     LabScreen.NUTRITION -> R.string.nutrition_title
     LabScreen.BENCHMARK -> R.string.benchmark_title
     LabScreen.CLOUD -> R.string.cloud_title
@@ -206,6 +209,7 @@ private fun LabScreen.descriptionRes(): Int = when (this) {
     LabScreen.HEALTH -> R.string.health_description
     LabScreen.FOOD -> R.string.food_description
     LabScreen.AI -> R.string.ai_description
+    LabScreen.DIARY -> R.string.diary_description
     LabScreen.NUTRITION -> R.string.nutrition_description
     LabScreen.BENCHMARK -> R.string.benchmark_description
     LabScreen.CLOUD -> R.string.cloud_description

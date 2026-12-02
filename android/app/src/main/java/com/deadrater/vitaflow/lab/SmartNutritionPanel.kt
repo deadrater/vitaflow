@@ -52,6 +52,7 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean) {
     var editingPortion by remember(current) { mutableStateOf(false) }
     var manual by remember(current) { mutableStateOf(false) }
     var micros by remember { mutableStateOf(false) }
+    var technical by remember(current) { mutableStateOf(false) }
     val selected = remember(current) {
         mutableStateListOf<String?>().apply { addAll(current.rows.map { it.match.choices.firstOrNull()?.takeIf { _ -> it.match.automatic }?.id }) }
     }
@@ -88,7 +89,7 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean) {
                 val selectedId = selected[index]
                 val entry = byId[selectedId]
                 val picked = row.match.choices.firstOrNull { it.id == selectedId }
-                Text(row.ingredient.name, style = MaterialTheme.typography.titleMedium)
+                Text(ingredientIcon(row.ingredient.name) + " " + row.ingredient.name, style = MaterialTheme.typography.titleMedium)
                 val mass = finalWeights[index]
                 Text((picked?.let { if (ru) it.ru else it.en } ?: entry?.display(ru) ?: stringResource(R.string.smart_unresolved)) +
                     " · " + (mass?.let { stringResource(R.string.ai_grams,it) } ?: stringResource(R.string.ai_unknown_mass)), style = MaterialTheme.typography.bodyMedium)
@@ -100,7 +101,7 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean) {
                             selected = selectedId == option.id,
                             enabled = enabled,
                             onClick = { selected[index] = option.id; choosing = false },
-                            label = { Text(if (ru) option.ru else option.en) }
+                            label = { Text(ingredientIcon(option.en) + " " + if (ru) option.ru else option.en) }
                         )
                     }
                     var query by remember(current, index) { mutableStateOf(row.ingredient.name) }
@@ -128,11 +129,16 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean) {
                 Text(stringResource(R.string.smart_reserve), modifier = Modifier.weight(1f))
                 Switch(checked = reserve, onCheckedChange = { reserve = it; prefs.edit().putBoolean("reserve",it).apply() }, enabled = enabled)
             }
-            Text(stringResource(R.string.smart_reserve_note), style = MaterialTheme.typography.bodySmall)
+            if (technical) Text(stringResource(R.string.smart_reserve_note), style = MaterialTheme.typography.bodySmall)
             Nutrient.entries.drop(1).take(5).forEach { NutrientLine(it, totals.getValue(it)) }
             TextButton(onClick = { micros = !micros }) { Text(stringResource(if (micros) R.string.nutr_hide_micros else R.string.nutr_show_micros)) }
             if (micros) Nutrient.entries.drop(6).forEach { NutrientLine(it, totals.getValue(it)) }
-            Text(stringResource(R.string.nutr_source), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { technical = !technical }) { Text(stringResource(if (technical) R.string.diary_hide else R.string.diary_technical)) }
+            if (technical) Text(stringResource(R.string.nutr_source), style = MaterialTheme.typography.bodySmall)
+            if (!manual) DiarySaveButton(meal.name, weighed, current.rows.mapIndexed { i, row ->
+                val picked = row.match.choices.firstOrNull { it.id == selected[i] }
+                picked?.let { if (ru) it.ru else it.en } ?: weighed[i].food?.display(ru) ?: row.ingredient.name
+            }, reserve, true, portion, enabled)
             TextButton(onClick = { manual = !manual }) { Text(stringResource(if (manual) R.string.smart_close_manual else R.string.smart_manual)) }
         }
     }

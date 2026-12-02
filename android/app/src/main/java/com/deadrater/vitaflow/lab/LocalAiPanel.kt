@@ -163,6 +163,9 @@ internal fun LocalAiPanel(showFood: Boolean) {
                             Text(meal.name, style = MaterialTheme.typography.titleLarge)
                             val portion = meal.portion
                             Text(stringResource(R.string.ai_portion) + ": " + if (portion != null) stringResource(R.string.ai_mass_range, portion.min, portion.max) else stringResource(R.string.ai_unknown_mass))
+                            var expanded by remember(analysis) { mutableStateOf(false) }
+                            TextButton(onClick = { expanded = !expanded }) { Text(stringResource(if (expanded) R.string.diary_hide else R.string.diary_technical)) }
+                            if (expanded) {
                             meal.items.forEach { item ->
                                 Text(item.name, style = MaterialTheme.typography.titleMedium)
                                 val range = item.range
@@ -181,6 +184,7 @@ internal fun LocalAiPanel(showFood: Boolean) {
                             if (meal.uncertainties.isNotEmpty()) {
                                 Text(stringResource(R.string.ai_uncertainties), style = MaterialTheme.typography.titleSmall)
                                 Text(meal.uncertainties.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
+                            }
                             }
                             meal.question?.let { question ->
                                 Text(stringResource(R.string.ai_question), style = MaterialTheme.typography.titleSmall)
