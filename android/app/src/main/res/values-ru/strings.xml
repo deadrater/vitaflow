@@ -65,4 +65,26 @@
     <string name="update_button">Скачать и установить</string>
     <string name="update_install">Подтвердите установку в Android.</string>
     <string name="update_allow">Разрешите установку из VITAFLOW LAB, вернитесь и нажмите установку снова.</string>
+    <string name="ai_model_size">Загрузка модели: 2,59 ГБ. Рекомендуется Wi-Fi.</string>
+    <string name="ai_ready">Модель установлена и проверена при загрузке.</string>
+    <string name="ai_missing">Модель не установлена</string>
+    <string name="ai_unsupported">Для прототипа нужен 64-битный ARM.</string>
+    <string name="ai_model_privacy">Скачивается только модель. Фото и описания остаются на телефоне. Не закрывайте экран во время загрузки и анализа.</string>
+    <string name="ai_progress">%1$d / %2$d МиБ</string>
+    <string name="ai_cancel">Отменить</string>
+    <string name="ai_download">Скачать модель</string>
+    <string name="ai_import">Импортировать файл модели</string>
+    <string name="ai_remove">Удалить модель</string>
+    <string name="ai_model_source">Источник модели и лицензия</string>
+    <string name="ai_food_note">Выберите 1–5 ракурсов одной порции или опишите блюдо текстом. Масса приблизительная; нутриенты будут рассчитаны по базе продуктов в следующей версии.</string>
+    <string name="ai_select_photos">Выбрать фотографии (%1$d/5)</string>
+    <string name="ai_clear_photos">Очистить фотографии</string>
+    <string name="ai_description">Описание блюда (необязательно с фото)</string>
+    <string name="ai_analyzing">Локальный анализ…</string>
+    <string name="ai_analyze">Распознать блюдо</string>
+    <string name="ai_elapsed">Общее время обработки: %1$.1f с</string>
+    <string name="ai_invalid_result">Модель не вернула корректные структурированные данные. Ниже исходный ответ.</string>
+    <string name="ai_grams">≈ %1$.0f г</string>
+    <string name="ai_unknown_mass">Масса неизвестна</string>
+    <string name="ai_raw">Исходный ответ модели</string>
 </resources>

@@ -65,4 +65,26 @@
     <string name="update_button">Download and install</string>
     <string name="update_install">Confirm installation in Android.</string>
     <string name="update_allow">Allow installs from VITAFLOW LAB, return, then tap install again.</string>
+    <string name="ai_model_size">Model download: 2.59 GB. Wi-Fi recommended.</string>
+    <string name="ai_ready">Model installed and verified on import.</string>
+    <string name="ai_missing">Model not installed</string>
+    <string name="ai_unsupported">This prototype requires a 64-bit ARM device.</string>
+    <string name="ai_model_privacy">Only the model is downloaded. Photos and descriptions stay on this phone. Keep this screen open during download and inference.</string>
+    <string name="ai_progress">%1$d / %2$d MiB</string>
+    <string name="ai_cancel">Cancel</string>
+    <string name="ai_download">Download model</string>
+    <string name="ai_import">Import exact model file</string>
+    <string name="ai_remove">Remove model</string>
+    <string name="ai_model_source">Model source and license</string>
+    <string name="ai_food_note">Choose 1–5 angles of the same serving or enter a text description. Mass estimates are approximate; nutrients will be calculated using a database in a later build.</string>
+    <string name="ai_select_photos">Select photos (%1$d/5)</string>
+    <string name="ai_clear_photos">Clear photos</string>
+    <string name="ai_description">Meal description (optional with photos)</string>
+    <string name="ai_analyzing">Analyzing locally…</string>
+    <string name="ai_analyze">Analyze meal</string>
+    <string name="ai_elapsed">Total processing: %1$.1f s</string>
+    <string name="ai_invalid_result">Model did not return valid structured data. Raw response below.</string>
+    <string name="ai_grams">≈ %1$.0f g</string>
+    <string name="ai_unknown_mass">Mass unknown</string>
+    <string name="ai_raw">Raw model response</string>
 </resources>

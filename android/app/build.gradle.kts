@@ -12,7 +12,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = providers.gradleProperty("labVersionCode").orNull?.toInt() ?: 2
-        versionName = "0.0.2-alpha"
+        versionName = "0.0.3-alpha"
     }
 
     val signingPath = System.getenv("LAB_KEYSTORE_PATH")
@@ -53,6 +53,8 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    implementation("com.google.code.gson:gson:2.11.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
