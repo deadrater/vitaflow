@@ -29,7 +29,7 @@ internal fun ChoiceTiles(options:List<VisualChoice>,selected:Set<String> = empty
                         colors=CardDefaults.cardColors(containerColor=if(active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh),
                         border=androidx.compose.foundation.BorderStroke(1.dp,if(active)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)){
                         Column(Modifier.fillMaxWidth().heightIn(min=94.dp).padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
-                            Text(option.icon,style=MaterialTheme.typography.headlineMedium)
+                            if(option.icon in setOf("🍲","🍝","🍜","🥣","🍚","🍛","🥗","🥕","🥩","🥓","🍗","🐟","🍳","🥚","🥟","🥔","🍔","🍕","🍰","🥐","🍞","🍎","🍌","☕","🍵","🥛","🍽️")) FoodArtwork(option.icon,Modifier.size(68.dp)) else Text(option.icon,style=MaterialTheme.typography.headlineMedium)
                             Text(option.title,style=MaterialTheme.typography.labelLarge,textAlign=TextAlign.Center)
                             option.subtitle?.let{Text(it,style=MaterialTheme.typography.labelSmall,textAlign=TextAlign.Center)}
                         }
@@ -61,8 +61,8 @@ internal fun PortionPicker(value:String,base:Double?,enabled:Boolean=true,onChan
     }
 }
 
-private data class FoodGroup(val label:Int,val icon:String,val ids:List<String>)
-private val groups=listOf(
+internal data class FoodGroup(val label:Int,val icon:String,val ids:List<String>)
+internal val groups=listOf(
     FoodGroup(R.string.choice_soups,"🍲",listOf("R0001","R0003","R0004","R0005","R0006","R0010","R0011","R0012","R0014","R0017")),
     FoodGroup(R.string.choice_mains,"🍛",listOf("R0031","R0032","R0036","R0037","R0044","R0051","R0053","R0055","R0056","R0078","R0100")),
     FoodGroup(R.string.choice_sides,"🍝",listOf("20121","20110","20134","20115","20045","20010","11367","11371","R0045","R0047")),

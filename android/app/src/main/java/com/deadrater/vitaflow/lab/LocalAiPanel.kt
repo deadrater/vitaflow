@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
-internal fun LocalAiPanel(showFood: Boolean) {
+internal fun LocalAiPanel(showFood: Boolean, studioMode: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var ready by remember { mutableStateOf(LocalMealModel.ready(context)) }
@@ -153,11 +153,11 @@ internal fun LocalAiPanel(showFood: Boolean) {
             }
         }
         if (showFood) {
-            ChoiceTiles(listOf(VisualChoice("photo",stringResource(R.string.choice_photo_mode),"📷"),VisualChoice("catalog",stringResource(R.string.choice_catalog_mode),"🍽️")),selected=setOf(if(browseCatalog)"catalog" else "photo"),enabled=!busy){browseCatalog=it=="catalog"}
-            if(browseCatalog){NutritionEditor();return@Column}
+            if(!studioMode) ChoiceTiles(listOf(VisualChoice("photo",stringResource(R.string.choice_photo_mode),"📷"),VisualChoice("catalog",stringResource(R.string.choice_catalog_mode),"🍽️")),selected=setOf(if(browseCatalog)"catalog" else "photo"),enabled=!busy){browseCatalog=it=="catalog"}
+            if(!studioMode&&browseCatalog){NutritionEditor();return@Column}
             TextButton(onClick = { advanced = !advanced }) { Text(stringResource(if (advanced) R.string.diary_hide else R.string.food_advanced)) }
             if (advanced) Text(stringResource(R.string.ai_food_note), style = MaterialTheme.typography.bodyMedium)
-            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp)){
+            if(result==null) Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp),colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
                 Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp),horizontalAlignment=Alignment.CenterHorizontally){
                     FlowIcon("camera",Modifier.size(54.dp),MaterialTheme.colorScheme.primary)
                     Text(stringResource(R.string.flow_food_hero),style=MaterialTheme.typography.headlineSmall)
@@ -207,8 +207,8 @@ internal fun LocalAiPanel(showFood: Boolean) {
             }
             reused?.let { saved -> key(saved.id) { MemoryRecipePanel(saved, signatures, onDiscard = { reused = null; memory = emptyList() }) } }
             if (reused == null) {
-            TextButton(enabled=!busy,onClick={showDescription=!showDescription}){Text(stringResource(R.string.choice_add_description))}
-            if(showDescription || description.isNotBlank()) OutlinedTextField(
+            if(result==null) TextButton(enabled=!busy,onClick={showDescription=!showDescription}){Text(stringResource(R.string.choice_add_description))}
+            if(result==null&&(showDescription || description.isNotBlank())) OutlinedTextField(
                 value = description,
                 onValueChange = { description = it.take(1500); answers = emptyList(); clarification = ""; result = null },
                 label = { Text(stringResource(R.string.ai_meal_description)) },
@@ -238,14 +238,15 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 FilterChip(selected = gpu, enabled = !busy, onClick = { gpu = true }, label = { Text("GPU") })
             }
             }
-            Button(modifier=Modifier.fillMaxWidth().height(54.dp), enabled = ready && supported && !busy && !downloading && !memoryChecking && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
+            if(result==null) Button(modifier=Modifier.fillMaxWidth().height(54.dp), enabled = ready && supported && !busy && !downloading && !memoryChecking && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
                 clarification = ""
                 result = null
                 analyze(description)
             }) { Text(stringResource(if (busy && !downloading) R.string.ai_analyzing else R.string.ai_analyze)) }
             if (busy && !downloading) LinearProgressIndicator(Modifier.fillMaxWidth())
             result?.let { analysis ->
-                Card(Modifier.fillMaxWidth().animateContentSize()) {
+                if(studioMode) TextButton(enabled=!busy,onClick={result=null;photos=emptyList();answers=emptyList();description="";clarification=""}){Text(stringResource(R.string.studio_new_photo))}
+                Card(Modifier.fillMaxWidth().animateContentSize(),colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if(advanced) Text(stringResource(R.string.ai_elapsed, analysis.elapsedMs / 1000.0))
                         val meal = analysis.estimated

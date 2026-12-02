@@ -279,4 +279,11 @@
     <string name="choice_other_answer">Other / type answer</string>
     <string name="choice_unknown">I do not know</string>
     <string name="choice_rename">Change name</string>
+    <string name="studio_custom">Build a meal</string>
+    <string name="studio_categories">Food categories</string>
+    <string name="studio_search">Search</string>
+    <string name="studio_popular">Popular dishes</string>
+    <string name="studio_portion">Serving size</string>
+    <string name="studio_estimate">Estimated energy</string>
+    <string name="studio_new_photo">New photo</string>
 </resources>

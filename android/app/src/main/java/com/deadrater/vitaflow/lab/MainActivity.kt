@@ -102,9 +102,9 @@ private val darkColors = darkColorScheme(
     primary=Color(0xFF83E6B3), onPrimary=Color(0xFF103823),
     primaryContainer=Color(0xFF214C36), onPrimaryContainer=Color(0xFFD0F9DF),
     secondary=Color(0xFFAACDBA), secondaryContainer=Color(0xFF244634), onSecondaryContainer=Color(0xFFB4F1CF),
-    background=Color(0xFF0D1713), onBackground=Color(0xFFEEF6F0),
-    surface=Color(0xFF0D1713), onSurface=Color(0xFFEEF6F0),
-    surfaceContainer=Color(0xFF182720), surfaceContainerHigh=Color(0xFF21342A),
+    background=Color(0xFF081410), onBackground=Color(0xFFEEF6F0),
+    surface=Color(0xFF081410), onSurface=Color(0xFFEEF6F0),
+    surfaceContainer=Color(0xFF16231F), surfaceContainerHigh=Color(0xFF202F2A),
     surfaceVariant=Color(0xFF21342A), onSurfaceVariant=Color(0xFFB1C6B9), outlineVariant=Color(0xFF30463A)
 )
 
@@ -131,7 +131,7 @@ private fun LabApp(account: AccessAccount) {
             Column {
                 TopAppBar(title={
                     Text(when(screen){
-                        LabScreen.HOME->"VITAFLOW"
+                        LabScreen.HOME->stringResource(R.string.nav_today)
                         LabScreen.FOOD->stringResource(R.string.flow_add_title)
                         LabScreen.HEALTH->stringResource(R.string.nav_health)
                         else->stringResource(screen.titleRes())
@@ -162,17 +162,21 @@ private fun LabApp(account: AccessAccount) {
                 (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/20})
             },label="screen"){target->
             holder.SaveableStateProvider(target.name){
-                LazyColumn(Modifier.fillMaxSize(),contentPadding=androidx.compose.foundation.layout.PaddingValues(20.dp,8.dp,20.dp,24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+                LazyColumn(Modifier.fillMaxSize(),contentPadding=androidx.compose.foundation.layout.PaddingValues(16.dp,4.dp,16.dp,24.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                     when(target){
                         LabScreen.HOME,LabScreen.DIARY->item{DiaryPanel(onAdd={route=LabScreen.FOOD.name})}
-                        LabScreen.FOOD->item{LocalAiPanel(showFood=true)}
+                        LabScreen.FOOD->item{FoodStudio(onDone={route=LabScreen.HOME.name})}
                         LabScreen.HEALTH->item{HealthOverview()}
                         LabScreen.SETTINGS->{
                             item{AccountSettings(account)}
                             item{Text(stringResource(R.string.flow_preferences),style=MaterialTheme.typography.titleMedium)}
                             item{FlowSetting(stringResource(R.string.ai_title),stringResource(R.string.flow_ai_subtitle)){route=LabScreen.AI.name}}
                             item{FlowSetting(stringResource(R.string.nutrition_title),stringResource(R.string.flow_nutrition_subtitle)){route=LabScreen.NUTRITION.name}}
-                            item{UpdatePanel()}
+                            item{
+                                var updates by rememberSaveable{mutableStateOf(false)}
+                                FlowSetting(stringResource(R.string.auth_updates),BuildConfig.VERSION_NAME){updates=!updates}
+                                AnimatedVisibility(updates){UpdatePanel()}
+                            }
                             item{
                                 var expanded by rememberSaveable{mutableStateOf(false)}
                                 TextButton(onClick={expanded=!expanded}){Text(stringResource(R.string.flow_developer))}

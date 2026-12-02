@@ -22,9 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-internal val FlowProtein = Color(0xFF80B8FF)
+internal val FlowProtein = Color(0xFF70E1A5)
 internal val FlowFat = Color(0xFFFFC371)
-internal val FlowCarbs = Color(0xFF70D9A6)
+internal val FlowCarbs = Color(0xFFC5A1F4)
 
 @Composable
 internal fun FlowIcon(kind:String, modifier:Modifier=Modifier.size(24.dp), tint:Color=MaterialTheme.colorScheme.onSurface) {
@@ -60,12 +60,13 @@ internal fun FlowCalorieCard(day:DiaryDay, empty:Boolean, goal:Int?, onGoal:()->
     val arc by animateFloatAsState(ratio, animationSpec=tween(900,easing=FastOutSlowInEasing),label="calories")
     val number by animateFloatAsState((known ?: 0.0).toFloat(),animationSpec=tween(650),label="amount")
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer),shape=RoundedCornerShape(28.dp)){
-        Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
+        Column(Modifier.fillMaxWidth().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                 Text(stringResource(R.string.flow_energy),style=MaterialTheme.typography.titleMedium,modifier=Modifier.weight(1f))
                 TextButton(onClick=onGoal){Text(stringResource(R.string.flow_goal))}
             }
-            Box(Modifier.size(182.dp),contentAlignment=Alignment.Center){
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(142.dp),contentAlignment=Alignment.Center){
                 Canvas(Modifier.fillMaxSize()){
                     val inset=10.dp.toPx()
                     val bounds=Size(size.width-2*inset,size.height-2*inset)
@@ -73,21 +74,21 @@ internal fun FlowCalorieCard(day:DiaryDay, empty:Boolean, goal:Int?, onGoal:()->
                     if(arc>0f)drawArc(Brush.sweepGradient(listOf(primary.copy(alpha=.55f),primary,primary)), -90f,360f*arc,false,Offset(inset,inset),bounds,style=Stroke(12.dp.toPx(),cap=StrokeCap.Round))
                 }
                 Column(horizontalAlignment=Alignment.CenterHorizontally){
-                    Text(if(known==null)"—" else number.roundToInt().toString()+if(!empty&&!day.budget.complete)"*" else "",style=MaterialTheme.typography.displaySmall)
+                    Text(if(known==null)"—" else number.roundToInt().toString()+if(!empty&&!day.budget.complete)"*" else "",style=MaterialTheme.typography.headlineMedium)
                     Text(stringResource(R.string.flow_kcal),color=MaterialTheme.colorScheme.onSurfaceVariant)
                     if(goal!=null)Text(stringResource(R.string.flow_of_goal,goal),style=MaterialTheme.typography.labelMedium)
                 }
             }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)){
                 listOf(Nutrient.PROTEIN to FlowProtein,Nutrient.FAT to FlowFat,Nutrient.CARBS to FlowCarbs).forEach{(n,c)->
                     val total=day.totals.getValue(n)
-                    Column(Modifier.weight(1f).background(c.copy(alpha=.10f),RoundedCornerShape(16.dp)).padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Row(Modifier.fillMaxWidth().background(c.copy(alpha=.10f),RoundedCornerShape(10.dp)).padding(7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
                         Box(Modifier.size(7.dp).background(c,RoundedCornerShape(50)))
-                        Spacer(Modifier.height(6.dp))
-                        Text(total.amount?.let{stringResource(R.string.flow_grams,it)+if(total.complete)"" else "*"} ?: if(empty)"0" else "—",style=MaterialTheme.typography.titleMedium)
-                        Text(stringResource(n.label),style=MaterialTheme.typography.labelSmall)
+                        Text(stringResource(n.label),style=MaterialTheme.typography.labelSmall,modifier=Modifier.weight(1f))
+                        Text(total.amount?.let{stringResource(R.string.flow_grams,it)+if(total.complete)"" else "*"} ?: if(empty)"0" else "—",style=MaterialTheme.typography.labelMedium)
                     }
                 }
+            }
             }
             if(goal!=null && known!=null && (empty||day.budget.complete))Text(stringResource(if(known<=goal)R.string.flow_remaining else R.string.flow_over,kotlin.math.abs(goal-known)),style=MaterialTheme.typography.bodyMedium,color=primary)
             if(!empty&&!day.budget.complete)Text(stringResource(R.string.nutr_partial),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)
@@ -97,8 +98,8 @@ internal fun FlowCalorieCard(day:DiaryDay, empty:Boolean, goal:Int?, onGoal:()->
 
 @Composable
 internal fun FlowSetting(title:String,subtitle:String,onClick:()->Unit){
-    Card(onClick=onClick,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp)){
-        Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
+    Card(onClick=onClick,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
+        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 Text(title,style=MaterialTheme.typography.titleMedium)
                 Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)

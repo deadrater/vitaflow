@@ -279,4 +279,11 @@
     <string name="choice_other_answer">Другое / свой ответ</string>
     <string name="choice_unknown">Не знаю</string>
     <string name="choice_rename">Изменить название</string>
+    <string name="studio_custom">Своё блюдо</string>
+    <string name="studio_categories">Категории блюд</string>
+    <string name="studio_search">Поиск</string>
+    <string name="studio_popular">Популярные блюда</string>
+    <string name="studio_portion">Размер порции</string>
+    <string name="studio_estimate">Примерная калорийность</string>
+    <string name="studio_new_photo">Новое фото</string>
 </resources>

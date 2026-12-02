@@ -118,14 +118,13 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
             if (!fullyCalculated) Text(stringResource(R.string.nutr_partial), color = MaterialTheme.colorScheme.error)
             val base = energy.amount
             val adjusted = budgetCalories(base, reserve)
-            Text(if (adjusted == null) "—" else stringResource(R.string.smart_kcal, adjusted) + if (fullyCalculated) "" else " *", style = MaterialTheme.typography.headlineMedium)
-            if (reserve && base != null) Text(stringResource(R.string.smart_base_kcal, base), style = MaterialTheme.typography.bodySmall)
+            FlowNutritionSummary(totals,reserve)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.smart_reserve), modifier = Modifier.weight(1f))
                 Switch(checked = reserve, onCheckedChange = { reserve = it; prefs.edit().putBoolean("reserve",it).apply() }, enabled = enabled)
             }
             if (technical) Text(stringResource(R.string.smart_reserve_note), style = MaterialTheme.typography.bodySmall)
-            Nutrient.entries.drop(1).take(5).forEach { NutrientLine(it, totals.getValue(it)) }
+            Nutrient.entries.drop(4).take(2).forEach { NutrientLine(it, totals.getValue(it)) }
             TextButton(onClick = { micros = !micros }) { Text(stringResource(if (micros) R.string.nutr_hide_micros else R.string.nutr_show_micros)) }
             if (micros) Nutrient.entries.drop(6).forEach { NutrientLine(it, totals.getValue(it)) }
             TextButton(onClick = { technical = !technical }) { Text(stringResource(if (technical) R.string.diary_hide else R.string.diary_technical)) }

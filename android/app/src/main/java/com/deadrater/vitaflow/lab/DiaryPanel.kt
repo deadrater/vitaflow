@@ -77,7 +77,7 @@ private fun defaultMealType(): MealType = when(LocalTime.now().hour) {
 internal fun DiarySaveButton(
     suggestedName: String, foods: List<WeighedFood>, names: List<String>,
     reserve: Boolean, estimated: Boolean, portion: Double? = null, enabled: Boolean = true,
-    signatures: List<VisualSignature> = emptyList()
+    signatures: List<VisualSignature> = emptyList(), onSaved: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -114,7 +114,7 @@ internal fun DiarySaveButton(
                 scope.launch {
                     try {
                         MealDiary.save(context,snapshot)
-                        saved=true; open=false
+                        saved=true; open=false; onSaved()
                     } catch(e: CancellationException) { throw e }
                     catch(e: Exception) { error=e.message ?: e.javaClass.simpleName; open=false }
                     finally { saving=false }
@@ -154,7 +154,6 @@ internal fun DiaryPanel(onAdd: () -> Unit) {
             TextButton(enabled=day.isBefore(LocalDate.now()),onClick={dateString=day.plusDays(1).toString()}) {Text("›")}
         }
         if(day!=LocalDate.now()) TextButton(onClick={dateString=LocalDate.now().toString()}) {Text(stringResource(R.string.diary_today))}
-        Button(onClick=onAdd,modifier=Modifier.fillMaxWidth().height(54.dp)){FlowIcon("food",tint=MaterialTheme.colorScheme.onPrimary);Text("  "+stringResource(R.string.diary_add))}
         error?.let {
             Text(it,color=MaterialTheme.colorScheme.error)
             TextButton(onClick={retry++}){Text(stringResource(R.string.refresh))}
@@ -164,16 +163,30 @@ internal fun DiaryPanel(onAdd: () -> Unit) {
         else {
             val summary=summarizeDay(entries)
             FlowCalorieCard(summary,entries.isEmpty(),goal){goalText=goal?.toString().orEmpty();goalOpen=true}
-            Text(stringResource(R.string.flow_meals),style=MaterialTheme.typography.titleLarge)
-            if(entries.isEmpty()) Text(stringResource(R.string.diary_empty))
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(stringResource(R.string.flow_meals),style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f));TextButton(onClick=onAdd){Text("+ "+stringResource(R.string.nav_food))}}
+            if(entries.isEmpty()) {
+                Card(Modifier.fillMaxWidth(),colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
+                    Column(Modifier.fillMaxWidth().padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        FoodArtwork("🍲",Modifier.size(72.dp))
+                        Text(stringResource(R.string.diary_empty),style=MaterialTheme.typography.bodyMedium)
+                        Button(onClick=onAdd,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.diary_add))}
+                    }
+                }
+            }
             entries.forEach{ meal -> key(meal.id){
                 var expanded by remember {mutableStateOf(false)}
-                Card(Modifier.fillMaxWidth()){
-                    Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                Card(Modifier.fillMaxWidth(),colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
+                    Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                         val time=Instant.ofEpochMilli(meal.epochMillis).atZone(ZoneId.systemDefault()).toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))
-                        Text(stringResource(meal.type.label)+" · "+time,style=MaterialTheme.typography.labelMedium)
-                        Text(ingredientIcon(meal.name)+" "+meal.name,style=MaterialTheme.typography.titleMedium)
-                        Text((meal.budget?.let{stringResource(R.string.smart_kcal,it)} ?: "—")+(if(meal.energy.complete) "" else " *")+" · "+(meal.portion?.let{stringResource(R.string.ai_grams,it)} ?: stringResource(R.string.ai_unknown_mass)))
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                            FoodArtwork(ingredientIcon(meal.name),Modifier.size(64.dp))
+                            Column(Modifier.weight(1f).padding(horizontal=8.dp)){
+                                Text(stringResource(meal.type.label)+" · "+time,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(meal.name,style=MaterialTheme.typography.titleMedium)
+                                Text(meal.portion?.let{stringResource(R.string.ai_grams,it)}?:stringResource(R.string.ai_unknown_mass),style=MaterialTheme.typography.labelSmall)
+                            }
+                            Text((meal.budget?.let{stringResource(R.string.smart_kcal,it)}?:"—")+if(meal.energy.complete)"" else " *",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
+                        }
                         if(meal.estimated) Text(stringResource(R.string.diary_estimated),style=MaterialTheme.typography.labelSmall)
                         Row {
                             TextButton(onClick={expanded=!expanded}){Text(stringResource(if(expanded)R.string.diary_hide else R.string.diary_details))}
