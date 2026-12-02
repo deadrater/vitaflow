@@ -46,7 +46,22 @@ internal fun LocalAiPanel(showFood: Boolean) {
     var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var description by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<LocalMealModel.Analysis?>(null) }
+    var clarification by remember { mutableStateOf("") }
     val supported = LocalMealModel.supported()
+    fun analyze(input: String) {
+        if (busy || downloading || !ready || !supported) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                result = LocalMealModel.analyze(context, photos, input, gpu, russian)
+                clarification = ""
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { error = e.message ?: e.javaClass.simpleName }
+            catch (e: LinkageError) { error = e.toString() }
+            finally { busy = false }
+        }
+    }
     fun install(uri: Uri?) {
         if (busy || downloading) return
         error = null
@@ -117,17 +132,9 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 FilterChip(selected = gpu, enabled = !busy, onClick = { gpu = true }, label = { Text("GPU") })
             }
             Button(enabled = ready && supported && !busy && !downloading && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
-                busy = true
-                error = null
+                clarification = ""
                 result = null
-                scope.launch {
-                    try {
-                        result = LocalMealModel.analyze(context, photos, description, gpu, russian)
-                    } catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { error = e.message ?: e.javaClass.simpleName }
-                    catch (e: LinkageError) { error = e.toString() }
-                    finally { busy = false }
-                }
+                analyze(description)
             }) { Text(stringResource(if (busy && !downloading) R.string.ai_analyzing else R.string.ai_analyze)) }
             if (busy && !downloading) LinearProgressIndicator(Modifier.fillMaxWidth())
             result?.let { analysis ->
@@ -163,12 +170,27 @@ internal fun LocalAiPanel(showFood: Boolean) {
                             meal.question?.let { question ->
                                 Text(stringResource(R.string.ai_question), style = MaterialTheme.typography.titleSmall)
                                 Text(question)
+                                OutlinedTextField(
+                                    value = clarification,
+                                    onValueChange = { clarification = it.take(600) },
+                                    enabled = !busy,
+                                    label = { Text(stringResource(R.string.nutr_answer)) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Button(enabled = !busy && clarification.isNotBlank(), onClick = {
+                                    val combined = (description.take(700) + "\n" + question.take(200) + "\n" + clarification.take(600)).take(1500)
+                                    description = combined
+                                    analyze(combined)
+                                }) { Text(stringResource(R.string.nutr_reanalyze)) }
                             }
                         }
                         var raw by remember(analysis) { mutableStateOf(false) }
                         TextButton(onClick = { raw = !raw }) { Text(stringResource(R.string.ai_raw)) }
                         if (raw || meal == null) Text(analysis.raw, style = MaterialTheme.typography.bodySmall)
                     }
+                }
+                analysis.estimated?.let { meal ->
+                    NutritionEditor(meal, enabled = !busy)
                 }
             }
         }

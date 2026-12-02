@@ -121,7 +121,7 @@ private fun LabApp() {
                             Text(stringResource(module.titleRes()), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(module.descriptionRes()), style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                stringResource(if (module in listOf(LabScreen.DEBUG, LabScreen.HEALTH, LabScreen.FOOD, LabScreen.AI)) R.string.status_available else R.string.status_planned),
+                                stringResource(if (module in listOf(LabScreen.DEBUG, LabScreen.HEALTH, LabScreen.FOOD, LabScreen.AI, LabScreen.NUTRITION)) R.string.status_available else R.string.status_planned),
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -142,6 +142,8 @@ private fun LabApp() {
                     item { HealthInspector() }
                 } else if (screen == LabScreen.FOOD || screen == LabScreen.AI) {
                     item { LocalAiPanel(showFood = screen == LabScreen.FOOD) }
+                } else if (screen == LabScreen.NUTRITION) {
+                    item { NutritionEditor() }
                 } else {
                     item {
                         Card {
