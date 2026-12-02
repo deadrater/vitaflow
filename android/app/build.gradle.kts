@@ -13,6 +13,7 @@ android {
         targetSdk = 35
         versionCode = providers.gradleProperty("labVersionCode").orNull?.toInt() ?: 2
         versionName = "0.0.9.1-alpha"
+        // Use the Web OAuth client ID, not the Android OAuth client ID.
         val googleClientId = System.getenv("GOOGLE_WEB_CLIENT_ID").orEmpty().trim()
         require(googleClientId.isEmpty() || googleClientId.matches(Regex("[A-Za-z0-9_-]+[.]apps[.]googleusercontent[.]com"))) { "Invalid Google Web client ID" }
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
