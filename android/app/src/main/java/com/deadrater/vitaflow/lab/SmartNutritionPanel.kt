@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @Composable
-internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean) {
+internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signatures: List<VisualSignature> = emptyList()) {
     val context = LocalContext.current
     val ru = stringResource(R.string.ai_output_locale) == "ru"
     var catalog by remember { mutableStateOf<List<FoodEntry>?>(null) }
@@ -138,7 +138,7 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean) {
             if (!manual) DiarySaveButton(meal.name, weighed, current.rows.mapIndexed { i, row ->
                 val picked = row.match.choices.firstOrNull { it.id == selected[i] }
                 picked?.let { if (ru) it.ru else it.en } ?: weighed[i].food?.display(ru) ?: row.ingredient.name
-            }, reserve, true, portion, enabled)
+            }, reserve, true, portion, enabled, signatures)
             TextButton(onClick = { manual = !manual }) { Text(stringResource(if (manual) R.string.smart_close_manual else R.string.smart_manual)) }
         }
     }

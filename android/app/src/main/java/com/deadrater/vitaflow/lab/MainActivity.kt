@@ -23,6 +23,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -73,16 +76,17 @@ private fun LabTheme(content: @Composable () -> Unit) {
 private fun LabApp() {
     var route by rememberSaveable { mutableStateOf(LabScreen.HOME.name) }
     val screen = LabScreen.fromRoute(route)
-    BackHandler(enabled = screen != LabScreen.HOME) { route = LabScreen.HOME.name }
+    val tabs = listOf(LabScreen.HOME, LabScreen.FOOD, LabScreen.HEALTH, LabScreen.SETTINGS)
+    BackHandler(enabled = screen != LabScreen.HOME) { route = if (screen in tabs) LabScreen.HOME.name else LabScreen.SETTINGS.name }
 
     Scaffold(
         topBar = {
             Column {
             TopAppBar(
-                title = { Text(stringResource(screen.titleRes())) },
+                title = { Text(if (screen == LabScreen.HOME) "VITAFLOW" else stringResource(screen.titleRes())) },
                 navigationIcon = {
-                    if (screen != LabScreen.HOME) {
-                        TextButton(onClick = { route = LabScreen.HOME.name }) {
+                    if (screen !in tabs && screen != LabScreen.DIARY) {
+                        TextButton(onClick = { route = LabScreen.SETTINGS.name }) {
                             Text(stringResource(R.string.back))
                         }
                     }
@@ -90,9 +94,19 @@ private fun LabApp() {
             )
             GlobalDownloadBar()
             }
+        },
+        bottomBar = {
+            NavigationBar {
+                tabs.forEach { tab ->
+                    val selected = screen == tab || (tab == LabScreen.HOME && screen == LabScreen.DIARY) || (tab == LabScreen.SETTINGS && screen !in tabs && screen != LabScreen.DIARY)
+                    NavigationBarItem(selected = selected, onClick = { route = tab.name },
+                        icon = { Text(when(tab) { LabScreen.HOME -> "◉"; LabScreen.FOOD -> "＋"; LabScreen.HEALTH -> "♥"; else -> "⚙" }, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(stringResource(when(tab) { LabScreen.HOME -> R.string.nav_today; LabScreen.FOOD -> R.string.nav_food; LabScreen.HEALTH -> R.string.nav_health; else -> R.string.nav_settings })) })
+                }
+            }
         }
     ) { padding ->
-        if (screen == LabScreen.HOME) {
+        if (screen == LabScreen.SETTINGS) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -115,7 +129,7 @@ private fun LabApp() {
                         }
                     }
                 }
-                items(LabScreen.modules, key = { it.name }) { module ->
+                items(LabScreen.modules.filter { it !in tabs && it != LabScreen.DIARY }, key = { it.name }) { module ->
                     Card(onClick = { route = module.name }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(module.titleRes()), style = MaterialTheme.typography.titleMedium)
@@ -135,14 +149,14 @@ private fun LabApp() {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item { Text(stringResource(screen.descriptionRes()), style = MaterialTheme.typography.bodyLarge) }
+                if (screen != LabScreen.HOME && screen != LabScreen.DIARY && screen != LabScreen.FOOD) item { Text(stringResource(screen.descriptionRes()), style = MaterialTheme.typography.bodyLarge) }
                 if (screen == LabScreen.DEBUG) {
                     item { DebugPanel() }
                 } else if (screen == LabScreen.HEALTH) {
                     item { HealthInspector() }
                 } else if (screen == LabScreen.FOOD || screen == LabScreen.AI) {
                     item { LocalAiPanel(showFood = screen == LabScreen.FOOD) }
-                } else if (screen == LabScreen.DIARY) {
+                } else if (screen == LabScreen.DIARY || screen == LabScreen.HOME) {
                     item { DiaryPanel(onAdd = { route = LabScreen.FOOD.name }) }
                 } else if (screen == LabScreen.NUTRITION) {
                     item { NutritionEditor() }
@@ -193,6 +207,7 @@ private fun DebugRow(label: String, value: String) {
 @StringRes
 private fun LabScreen.titleRes(): Int = when (this) {
     LabScreen.HOME -> R.string.app_name
+    LabScreen.SETTINGS -> R.string.nav_settings
     LabScreen.HEALTH -> R.string.health_title
     LabScreen.FOOD -> R.string.food_title
     LabScreen.AI -> R.string.ai_title
@@ -206,6 +221,7 @@ private fun LabScreen.titleRes(): Int = when (this) {
 @StringRes
 private fun LabScreen.descriptionRes(): Int = when (this) {
     LabScreen.HOME -> R.string.home_intro
+    LabScreen.SETTINGS -> R.string.home_intro
     LabScreen.HEALTH -> R.string.health_description
     LabScreen.FOOD -> R.string.food_description
     LabScreen.AI -> R.string.ai_description

@@ -48,6 +48,22 @@ internal fun LocalAiPanel(showFood: Boolean) {
     var result by remember { mutableStateOf<LocalMealModel.Analysis?>(null) }
     var clarification by remember { mutableStateOf("") }
     var answers by remember { mutableStateOf<List<MealClarification>>(emptyList()) }
+    var signatures by remember(photos) { mutableStateOf<List<VisualSignature>>(emptyList()) }
+    var memory by remember(photos) { mutableStateOf<List<MemoryMatch>>(emptyList()) }
+    var reused by remember(photos) { mutableStateOf<DiaryMeal?>(null) }
+    var memoryChecking by remember(photos) { mutableStateOf(false) }
+    var advanced by remember { mutableStateOf(false) }
+    LaunchedEffect(photos) {
+        if (photos.isNotEmpty()) {
+            memoryChecking = true
+            try {
+                signatures = mealSignatures(context, photos)
+                memory = memoryMatches(signatures, MealDiary.recent(context))
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { memory = emptyList() }
+            finally { memoryChecking = false }
+        }
+    }
     val supported = LocalMealModel.supported()
     fun analyze(input: String, confirmed: List<MealClarification> = answers) {
         if (busy || downloading || !ready || !supported) return
@@ -82,7 +98,7 @@ internal fun LocalAiPanel(showFood: Boolean) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(Modifier.fillMaxWidth()) {
+        if (!showFood || !ready || advanced) Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(LocalMealModel.NAME, style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.ai_model_size))
@@ -113,11 +129,26 @@ internal fun LocalAiPanel(showFood: Boolean) {
             }
         }
         if (showFood) {
-            Text(stringResource(R.string.ai_food_note), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { advanced = !advanced }) { Text(stringResource(if (advanced) R.string.diary_hide else R.string.food_advanced)) }
+            if (advanced) Text(stringResource(R.string.ai_food_note), style = MaterialTheme.typography.bodyMedium)
             Button(enabled = !busy, onClick = {
                 photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }) { Text(stringResource(R.string.ai_select_photos, photos.size)) }
             if (photos.isNotEmpty()) TextButton(enabled = !busy, onClick = { photos = emptyList(); answers = emptyList(); clarification = ""; result = null }) { Text(stringResource(R.string.ai_clear_photos)) }
+            if (memoryChecking) Text(stringResource(R.string.memory_searching))
+            if (memory.isNotEmpty() && result == null && reused == null && !busy) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.memory_found), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.memory_caution), style = MaterialTheme.typography.bodySmall)
+                        memory.forEach { match ->
+                            Button(onClick = { reused = match.meal }, modifier = Modifier.fillMaxWidth()) { Text(match.meal.name) }
+                        }
+                    }
+                }
+            }
+            reused?.let { saved -> key(saved.id) { MemoryRecipePanel(saved, signatures, onDiscard = { reused = null; memory = emptyList() }) } }
+            if (reused == null) {
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it.take(1500); answers = emptyList(); clarification = ""; result = null },
@@ -137,6 +168,7 @@ internal fun LocalAiPanel(showFood: Boolean) {
                     result = null
                 }) { Text(stringResource(R.string.nutr_clear_answers)) }
             }
+            if (advanced) {
             Text(stringResource(R.string.ai_output_language), style = MaterialTheme.typography.labelMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = russian, enabled = !busy, onClick = { russian = true; result = null }, label = { Text("Русский") })
@@ -146,7 +178,8 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 FilterChip(selected = !gpu, enabled = !busy, onClick = { gpu = false }, label = { Text("CPU") })
                 FilterChip(selected = gpu, enabled = !busy, onClick = { gpu = true }, label = { Text("GPU") })
             }
-            Button(enabled = ready && supported && !busy && !downloading && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
+            }
+            Button(enabled = ready && supported && !busy && !downloading && !memoryChecking && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
                 clarification = ""
                 result = null
                 analyze(description)
@@ -210,8 +243,9 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 }
                 // A formatting error must not block manual food entry.
                 val estimated = analysis.estimated
-                if (estimated != null && estimated.items.isNotEmpty()) SmartNutritionPanel(estimated, enabled = !busy)
+                if (estimated != null && estimated.items.isNotEmpty()) key(analysis) { SmartNutritionPanel(estimated, enabled = !busy, signatures = signatures) }
                 else NutritionEditor(estimated, enabled = !busy)
+            }
             }
         }
         transfer?.takeIf { it.phase == DownloadPhase.FAILED }?.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

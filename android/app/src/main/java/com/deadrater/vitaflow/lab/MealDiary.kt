@@ -34,7 +34,8 @@ internal data class DiaryMeal(
     val portion: Double?,
     val totals: Map<String, NutrientTotal>,
     val reserve: Boolean,
-    val estimated: Boolean
+    val estimated: Boolean,
+    val signatures: List<VisualSignature>? = null
 ) {
     val energy: NutrientTotal get() = totals[Nutrient.ENERGY.name] ?: NutrientTotal(null,0,ingredients.size)
     val budget: Double? get() = budgetCalories(energy.amount,reserve)
@@ -44,7 +45,7 @@ internal fun diaryMeal(
     name: String, type: MealType, foods: List<WeighedFood>, names: List<String>,
     reserve: Boolean, estimated: Boolean, portion: Double? = null,
     now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault(),
-    id: String = UUID.randomUUID().toString()
+    id: String = UUID.randomUUID().toString(), signatures: List<VisualSignature> = emptyList()
 ): DiaryMeal {
     require(name.isNotBlank() && name.length <= 160)
     require(foods.isNotEmpty() && foods.size <= 30 && names.size == foods.size)
@@ -54,7 +55,7 @@ internal fun diaryMeal(
     val totalMass = portion?.takeIf { it.isFinite() && it > 0 && it <= 5000 }
         ?: if (ingredients.all { it.grams != null }) ingredients.sumOf { it.grams!! } else null
     return DiaryMeal(id,name.trim(),now,Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toString(),type,
-        ingredients,totalMass,calculateNutrition(foods).mapKeys { it.key.name },reserve,estimated)
+        ingredients,totalMass,calculateNutrition(foods).mapKeys { it.key.name },reserve,estimated,signatures.take(5))
 }
 
 internal data class DiaryDay(val totals: Map<Nutrient,NutrientTotal>, val budget: NutrientTotal)
@@ -110,6 +111,12 @@ internal object MealDiary {
     suspend fun forDay(context: Context, day: LocalDate): List<DiaryMeal> = withContext(Dispatchers.IO) {
         database(context).readableDatabase.query("meals",arrayOf("payload"),"day=?",arrayOf(day.toString()),null,null,"timestamp DESC").use { cursor ->
             buildList { while (cursor.moveToNext()) add(gson.fromJson(cursor.getString(0),DiaryMeal::class.java)) }
+        }
+    }
+
+    suspend fun recent(context: Context): List<DiaryMeal> = withContext(Dispatchers.IO) {
+        database(context).readableDatabase.query("meals",arrayOf("payload"),null,null,null,null,"timestamp DESC","200").use { cursor ->
+            buildList { while(cursor.moveToNext()) add(gson.fromJson(cursor.getString(0),DiaryMeal::class.java)) }
         }
     }
 

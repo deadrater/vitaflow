@@ -191,4 +191,17 @@
     <string name="diary_delete">Удалить приём пищи</string>
     <string name="diary_technical">Технические подробности</string>
     <string name="diary_manual_name">Приём пищи</string>
+    <string name="memory_searching">Ищем знакомые блюда…</string>
+    <string name="memory_found">Похожие сохранённые блюда</string>
+    <string name="memory_caution">Похожий вид не гарантирует одинаковый состав. Подтвердите рецепт и порцию.</string>
+    <string name="memory_reuse">Повторить сохранённое блюдо</string>
+    <string name="memory_same_portion">Такая же порция (%.0f г)</string>
+    <string name="memory_new_mass">Масса новой порции, г</string>
+    <string name="memory_unavailable">Рецепт недоступен в текущей базе.</string>
+    <string name="memory_new_analysis">Распознать заново</string>
+    <string name="food_advanced">Настройки ИИ и подробности</string>
+    <string name="nav_today">Сегодня</string>
+    <string name="nav_food">Еда</string>
+    <string name="nav_health">Здоровье</string>
+    <string name="nav_settings">Настройки</string>
 </resources>

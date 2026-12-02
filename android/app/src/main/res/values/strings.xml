@@ -191,4 +191,17 @@
     <string name="diary_delete">Delete meal</string>
     <string name="diary_technical">Technical details</string>
     <string name="diary_manual_name">Meal</string>
+    <string name="memory_searching">Checking saved meals…</string>
+    <string name="memory_found">Similar saved meals</string>
+    <string name="memory_caution">Similar appearance does not prove identical ingredients. Confirm the recipe and serving.</string>
+    <string name="memory_reuse">Reuse a saved recipe</string>
+    <string name="memory_same_portion">Same serving (%.0f g)</string>
+    <string name="memory_new_mass">New serving weight, g</string>
+    <string name="memory_unavailable">Recipe no longer available in the catalog.</string>
+    <string name="memory_new_analysis">Analyze a new meal</string>
+    <string name="food_advanced">AI settings and details</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_food">Food</string>
+    <string name="nav_health">Health</string>
+    <string name="nav_settings">Settings</string>
 </resources>

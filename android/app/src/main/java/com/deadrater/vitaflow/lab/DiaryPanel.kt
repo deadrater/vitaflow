@@ -61,7 +61,8 @@ private fun defaultMealType(): MealType = when(LocalTime.now().hour) {
 @Composable
 internal fun DiarySaveButton(
     suggestedName: String, foods: List<WeighedFood>, names: List<String>,
-    reserve: Boolean, estimated: Boolean, portion: Double? = null, enabled: Boolean = true
+    reserve: Boolean, estimated: Boolean, portion: Double? = null, enabled: Boolean = true,
+    signatures: List<VisualSignature> = emptyList()
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -93,7 +94,7 @@ internal fun DiarySaveButton(
         confirmButton = {
             TextButton(enabled = !saving && name.isNotBlank(),onClick = {
                 saving=true; error=null
-                val snapshot = diaryMeal(name,type,foods,names,reserve,estimated,portion,id=id)
+                val snapshot = diaryMeal(name,type,foods,names,reserve,estimated,portion,id=id,signatures=signatures)
                 scope.launch {
                     try {
                         MealDiary.save(context,snapshot)
