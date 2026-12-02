@@ -97,6 +97,7 @@ internal object NutritionCatalog {
         if (q.isEmpty()) return emptyList()
         val words = q.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 2 }.take(8)
         val normalized = foodNorm(q)
+        if(normalized.isEmpty())return emptyList()
         val noodleQuery = listOf("лапш", "вермишел", "спагет", "макарон", "noodle", "pasta").any { q.contains(it) }
         val wantsDry = listOf("сух", "dry", "uncooked", "неварен").any { q.contains(it) }
         return foods.mapNotNull { food ->
@@ -112,7 +113,7 @@ internal object NutritionCatalog {
                     synonyms.any { (stem, terms) -> word.startsWith(stem) && terms.any { en.contains(it) } }
             }
             if (!exact && !direct && matched == 0) null
-            else food to ((if (aliasExact) 250 else if (exact) 180 else if (direct) 40 else 0) + (if(food.typicalGrams != null) 25 else 0) + (if(noodleQuery && !wantsDry && (en.contains(",DRY") || en.contains("UNCKD") || en.contains("UNCOOKED"))) -90 else 0) + matched * 10 + (if (ru.isNotBlank()) 3 else 0) - (if (baby && !wantsBaby) 100 else 0))
+            else food to ((if (aliasExact) 250 else if (exact) 180 else if (direct) 40 else 0) + (if(food.typicalGrams != null) 25 else 0) + (if(noodleQuery && !wantsDry && (en.contains(",dry") || en.contains("unckd") || en.contains("uncooked"))) -90 else 0) + matched * 10 + (if (ru.isNotBlank()) 3 else 0) - (if (baby && !wantsBaby) 100 else 0))
         }.sortedWith(compareByDescending<Pair<FoodEntry, Int>> { it.second }.thenBy { it.first.id })
             .take(limit).map { it.first }
     }
