@@ -21,7 +21,31 @@ internal fun smartMatch(item: MealIngredient, catalog: List<FoodEntry>): SmartMa
     val roasted = has(n+" "+m, "запеч","запек","roast","baked")
     // Only curated, single-food records can be automatically assigned.
     // Composite dishes and unusual preparations remain explicitly unresolved.
+    val dry = has(n+" "+m,"сух","dry","uncooked","неварен")
+    val noodle = has(n,"лапш","noodle","вермишел","spaghetti","спагет","соба","soba")
+    val local = exactLocalFood(catalog,item.name)?.takeIf { f ->
+        // Explicit preparation must not be silently overridden by an alias.
+        val en=norm(f.english)
+        (!raw || has(en,"raw") || has(n,"сырой","сырая","сырое","raw")) &&
+        (!dry || has(en,"dry","unckd","uncooked") || f.id=="06583") &&
+        (!fried || f.isRecipe || has(en,"fried","frying","pan-brown","stir-fried") || has(n,"жарен","жарка","fried")) &&
+        (!roasted || f.isRecipe || has(en,"rstd","roast","bkd","baked","dry heat") || has(n,"запеч","baked","roast"))
+    }
     val match = when {
+        local!=null -> SmartMatch(listOf(choice(local.id,local.display(true),local.display(false))),true)
+        noodle && !raw && !dry && !fried && !roasted &&
+            !has(n,"суп","soup","бульон","broth","соус","sauce","фунчоз","glass noodle","стеклян","быстрого","instant","рамен","ramen","доширак","роллтон","с мясом","with meat","с овощ","with veg") -> {
+            val wheat=choice("20121","Пшеничная лапша, варёная","Wheat pasta, cooked")
+            val egg=choice("20110","Яичная лапша, варёная","Egg noodles, cooked")
+            val rice=choice("20134","Рисовая лапша, варёная","Rice noodles, cooked")
+            val soba=choice("20115","Гречневая лапша соба, варёная","Soba noodles, cooked")
+            when {
+                has(n,"рисов","rice")->SmartMatch(listOf(rice),true)
+                has(n,"греч","соба","soba","buckwheat")->SmartMatch(listOf(soba),true)
+                has(n,"яич","egg")->SmartMatch(listOf(egg),true)
+                else->SmartMatch(listOf(wheat,egg,rice,soba),true)
+            }
+        }
         has(n, "бульон","broth","stock") && !has(n,"лапш","noodle","с мясом","with meat","концентрат","кубик","cube","dry") -> {
             val chicken = choice("06172","Куриный бульон, домашний","Chicken stock, homemade")
             val beef = choice("06170","Говяжий бульон, домашний","Beef stock, homemade")
@@ -53,8 +77,8 @@ internal fun smartMatch(item: MealIngredient, catalog: List<FoodEntry>): SmartMa
         has(n,"морков","carrot") && !fried && !roasted && !has(n,"салат","salad","сок","juice") -> if(raw) single("11124","Морковь сырая","Carrots, raw") else single("11125","Морковь варёная","Carrots, boiled")
         has(n,"лук","onion") && !fried && !roasted && !has(n,"зелен","green","порей","leek","чеснок","garlic") -> if(raw) single("11282","Лук репчатый сырой","Onions, raw") else single("11283","Лук репчатый варёный","Onions, boiled")
         has(n,"греч","buckwheat") && !raw && !has(n,"сух","dry","мука","flour") -> single("20010","Гречка варёная","Buckwheat groats, cooked")
-        has(n,"рис","rice") && !raw && !fried && !has(n,"бур","brown","дикий","wild","сух","dry","плов","pilaf","мука","flour") -> single("20045","Рис белый варёный","White rice, cooked")
-        has(n,"макарон","паста","pasta","macaroni") && !raw && !fried && !has(n,"соус","sauce","сух","dry","начин","stuffed") -> single("20121","Макароны варёные","Pasta, cooked")
+        has(n,"рис","rice") && !raw && !dry && !fried && !noodle && !has(n,"бур","brown","дикий","wild","сух","dry","плов","pilaf","мука","flour") -> single("20045","Рис белый варёный","White rice, cooked")
+        has(n,"макарон","паста","pasta","macaroni") && !raw && !dry && !fried && !has(n,"соус","sauce","сух","dry","начин","stuffed") -> single("20121","Макароны варёные","Pasta, cooked")
         has(n,"яйц","egg") && !raw && !fried && has(n+" "+m,"вар","boil") -> single("01129","Яйцо варёное","Egg, hard-boiled")
         has(n,"яблок","apple") && !has(n,"сок","juice","пюре","суш","dried","запеч","baked","пирог","pie") -> single("09003","Яблоко с кожурой","Apple, raw, with skin")
         has(n,"банан","banana") && !has(n,"суш","dried","чипс","chips","жар","fried") -> single("09040","Банан","Banana, raw")
@@ -71,7 +95,7 @@ internal fun smartMatch(item: MealIngredient, catalog: List<FoodEntry>): SmartMa
         }
     }
     val available = match.choices.filter { c -> catalog.any { it.id == c.id } }
-    return SmartMatch(available, match.automatic && available.size == 1)
+    return SmartMatch(available, match.automatic && available.isNotEmpty() && available.first().id == match.choices.firstOrNull()?.id)
 }
 
 private fun nominal(item: MealIngredient): Double? = item.grams ?: item.range?.let { (it.min + it.max) / 2.0 }
@@ -86,6 +110,22 @@ private fun share(item: MealIngredient): Double {
     }
 }
 
+internal fun typicalPortion(meal:MealEstimate,catalog:List<FoodEntry>):Double? {
+    val n=norm(meal.name)
+    if(has(n,"сух","dry","uncooked","неварен","быстрого","instant","рамен","ramen","доширак","роллтон")&&!has(n,"суп","soup"))return null
+    if(meal.items.size==1){
+        val item=meal.items.single()
+        if(has(norm(item.name+" "+item.method),"сух","dry","uncooked","неварен","быстрого","instant","рамен","ramen"))return null
+        val match=smartMatch(item,catalog)
+        if(match.automatic)catalog.firstOrNull{it.id==match.choices.firstOrNull()?.id}?.typicalGrams?.let{return it}
+    }
+    exactLocalFood(catalog,meal.name)?.typicalGrams?.let{return it}
+    if(has(n,"суп","бульон","soup","broth"))return 350.0
+    if(has(n,"лапш","noodle","вермишел","паста","pasta","макарон","macaroni","спагет","spaghetti","соба","soba","рис","rice","греч","buckwheat"))return 200.0
+    if(has(n,"салат","salad"))return 180.0
+    return null
+}
+
 internal fun smartPlan(meal: MealEstimate, catalog: List<FoodEntry>): SmartPlan {
     val items = meal.items
     if (items.isEmpty()) return SmartPlan(null, false, emptyList(), false)
@@ -93,7 +133,7 @@ internal fun smartPlan(meal: MealEstimate, catalog: List<FoodEntry>): SmartPlan 
     val estimated = meal.portion?.let { (it.min + it.max) / 2 }
     val allKnown = known.all { it != null }
     // A total with no scale is a hypothesis, never a measurement.
-    val fallback = if (has(norm(meal.name),"суп","бульон","soup","broth")) 350.0 else null
+    val fallback = typicalPortion(meal,catalog)
     val portion = estimated ?: (if (allKnown) known.filterNotNull().sum() else fallback)
     val valid = portion?.takeIf { it.isFinite() && it > 0 && it <= 5000 }
     val knownSum = known.filterNotNull().sum()

@@ -149,7 +149,7 @@
     <string name="nutr_partial">Неполный расчёт. Неизвестные продукты не считаются нулём.</string>
     <string name="nutr_show_micros">Показать витамины и минералы</string>
     <string name="nutr_hide_micros">Скрыть подробности</string>
-    <string name="nutr_source">Источник: USDA SR28 (2015–2016). Значения на 100 г съедобной части. * — неполные данные; прочерк — неизвестно. Русские названия ограничены.</string>
+    <string name="nutr_source">Источник: USDA SR28 (2015–2016); типовые рецепты рассчитаны из продуктов USDA. Исходные значения на 100 г. * — неполные данные; прочерк — неизвестно.</string>
     <string name="nutr_number">%1$.2f</string>
     <string name="nutr_answer">Ответ на вопрос ИИ</string>
     <string name="nutr_reanalyze">Повторить анализ с уточнением</string>
@@ -250,4 +250,10 @@
     <string name="auth_updates">Обновления приложения</string>
     <string name="auth_offline">Офлайн · проверим доступ при подключении</string>
     <string name="auth_google_config">В этой сборке не настроен Google-вход.</string>
+    <string name="smart_assumed_mass">Типичная порция: %1$.0f г (оценка, не измерение).</string>
+    <string name="smart_no_matches">Ничего не найдено. Попробуйте другое название.</string>
+    <string name="smart_need_estimate">Для сохранения расчёта выберите продукт и массу порции.</string>
+    <string name="smart_recipe_note">Расчёт по типовому рецепту. Реальный состав может отличаться.</string>
+    <string name="smart_recipe_source">Типовой рецепт (продукты USDA)</string>
+    <string name="smart_default_type">Принят обычный варёный вариант. При необходимости измените.</string>
 </resources>

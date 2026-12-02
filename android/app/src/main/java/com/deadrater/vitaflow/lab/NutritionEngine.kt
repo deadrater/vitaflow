@@ -24,8 +24,10 @@ internal enum class Nutrient(val unit: String, val label: Int) {
     CHOLESTEROL("mg", R.string.nutr_cholesterol)
 }
 
-internal data class FoodEntry(val id: String, val english: String, val russian: String, val values: List<Double?>) {
-    fun display(ru: Boolean): String = if (ru && russian.isNotBlank()) russian else english
+internal data class FoodEntry(val id: String, val english: String, val russian: String, val values: List<Double?>, val aliases: List<String> = emptyList(), val typicalGrams: Double? = null) {
+    val isRecipe get() = id.startsWith("R")
+    fun display(ru: Boolean): String = (if (ru && russian.isNotBlank()) russian else english) +
+        if(isRecipe) { if(ru) " · типовой рецепт" else " · recipe estimate" } else ""
 }
 
 internal fun parseFoodRow(line: String): FoodEntry {
@@ -68,7 +70,7 @@ internal object NutritionCatalog {
                     }
                 }
                 check(foods.size == 8790 && foods.map { it.id }.toSet().size == foods.size) { "Invalid USDA catalog" }
-                foods.also { cached = it }
+                loadCatalogAdditions(context,foods).also { cached = it }
             }
         }
     }
@@ -81,7 +83,7 @@ internal object NutritionCatalog {
         "карто" to listOf("potato"), "морков" to listOf("carrot"), "лук" to listOf("onion"),
         "капуст" to listOf("cabbage"), "помидор" to listOf("tomato"), "томат" to listOf("tomato"),
         "огур" to listOf("cucumber"), "рис" to listOf("rice"), "греч" to listOf("buckwheat"),
-        "овся" to listOf("oat"), "макарон" to listOf("pasta", "macaroni"), "яйц" to listOf("egg"),
+        "овся" to listOf("oat"), "макарон" to listOf("pasta", "macaroni"), "лапш" to listOf("noodle", "pasta"), "вермишел" to listOf("noodle", "pasta"), "спагет" to listOf("spaghetti", "pasta"), "фунчоз" to listOf("noodle"), "соба" to listOf("soba"), "яйц" to listOf("egg"),
         "молок" to listOf("milk"), "сыр" to listOf("cheese"), "творог" to listOf("cottage cheese"),
         "сметан" to listOf("sour cream"), "сливк" to listOf("cream"), "йогур" to listOf("yogurt"),
         "масл" to listOf("oil", "butter"), "хлеб" to listOf("bread"), "яблок" to listOf("apple"),
@@ -94,19 +96,23 @@ internal object NutritionCatalog {
         val q = norm(query.trim())
         if (q.isEmpty()) return emptyList()
         val words = q.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 2 }.take(8)
+        val normalized = foodNorm(q)
+        val noodleQuery = listOf("лапш", "вермишел", "спагет", "макарон", "noodle", "pasta").any { q.contains(it) }
+        val wantsDry = listOf("сух", "dry", "uncooked", "неварен").any { q.contains(it) }
         return foods.mapNotNull { food ->
             val ru = norm(food.russian)
             val en = norm(food.english)
-            val exact = food.id == q || ru == q || en == q
-            val direct = ru.contains(q) || en.contains(q)
+            val aliasExact = food.aliases.any { foodNorm(it) == normalized }
+            val exact = food.id.lowercase(Locale.ROOT) == q || ru == q || en == q || aliasExact
+            val direct = ru.contains(q) || en.contains(q) || food.aliases.any { foodNorm(it).contains(normalized) }
             val baby = en.contains("babyfood") || en.contains("infant formula")
             val wantsBaby = q.contains("baby") || q.contains("infant") || q.contains("детск")
             val matched = words.count { word ->
-                ru.contains(word) || en.contains(word) ||
+                ru.contains(word) || en.contains(word) || food.aliases.any { foodNorm(it).contains(word) } ||
                     synonyms.any { (stem, terms) -> word.startsWith(stem) && terms.any { en.contains(it) } }
             }
             if (!exact && !direct && matched == 0) null
-            else food to ((if (exact) 100 else if (direct) 40 else 0) + matched * 10 + (if (ru.isNotBlank()) 3 else 0) - (if (baby && !wantsBaby) 100 else 0))
+            else food to ((if (aliasExact) 250 else if (exact) 180 else if (direct) 40 else 0) + (if(food.typicalGrams != null) 25 else 0) + (if(noodleQuery && !wantsDry && (en.contains(",DRY") || en.contains("UNCKD") || en.contains("UNCOOKED"))) -90 else 0) + matched * 10 + (if (ru.isNotBlank()) 3 else 0) - (if (baby && !wantsBaby) 100 else 0))
         }.sortedWith(compareByDescending<Pair<FoodEntry, Int>> { it.second }.thenBy { it.first.id })
             .take(limit).map { it.first }
     }

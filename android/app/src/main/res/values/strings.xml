@@ -149,7 +149,7 @@
     <string name="nutr_partial">Incomplete calculation. Unknown items are not zero.</string>
     <string name="nutr_show_micros">Show vitamins and minerals</string>
     <string name="nutr_hide_micros">Hide details</string>
-    <string name="nutr_source">Source: USDA SR28 (2015–2016). Values per 100 g of edible food. * = incomplete nutrient coverage; dash = unknown. Russian names are limited.</string>
+    <string name="nutr_source">Source: USDA SR28 (2015–2016); recipe estimates are derived from USDA ingredients. Source values per 100 g. * — incomplete; dash — unknown.</string>
     <string name="nutr_number">%1$.2f</string>
     <string name="nutr_answer">Answer the question</string>
     <string name="nutr_reanalyze">Analyze again with clarification</string>
@@ -250,4 +250,10 @@
     <string name="auth_updates">App updates</string>
     <string name="auth_offline">Offline · access will be checked when online</string>
     <string name="auth_google_config">Google login is not configured in this build.</string>
+    <string name="smart_assumed_mass">Typical serving assumed: %1$.0f g (not measured).</string>
+    <string name="smart_no_matches">No matching foods. Try a simpler name or English.</string>
+    <string name="smart_need_estimate">Select a product and serving size to calculate nutrition before saving.</string>
+    <string name="smart_recipe_note">Estimated from a standard recipe, not your exact ingredients.</string>
+    <string name="smart_recipe_source">Recipe estimate (USDA ingredients)</string>
+    <string name="smart_default_type">Typical cooked variant assumed; change if needed.</string>
 </resources>

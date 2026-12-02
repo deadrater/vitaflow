@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -68,12 +69,12 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
     val totals = calculateNutrition(weighed)
     val energy = totals.getValue(Nutrient.ENERGY)
     val fullyCalculated = energy.complete && current.rows.isNotEmpty()
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().animateContentSize(),colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.smart_title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.smart_estimate_note), style = MaterialTheme.typography.bodySmall)
+            if (technical) Text(stringResource(R.string.smart_estimate_note), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.ai_portion) + ": " + (portion?.let { stringResource(R.string.ai_grams, it) } ?: stringResource(R.string.ai_unknown_mass)))
-            if (current.assumedPortion) Text(stringResource(R.string.smart_typical_portion), style = MaterialTheme.typography.bodySmall)
+            if (current.assumedPortion) Text(stringResource(R.string.smart_assumed_mass, current.portion ?: 0.0), style = MaterialTheme.typography.bodySmall)
             TextButton(enabled = enabled, onClick = { editingPortion = !editingPortion }) { Text(stringResource(R.string.smart_adjust_portion)) }
             if (editingPortion) OutlinedTextField(
                 value = portionText,
@@ -84,7 +85,7 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
                 isError = portionText.isNotBlank() && portion == null,
                 modifier = Modifier.fillMaxWidth()
             )
-            if (current.inferredShares) Text(stringResource(R.string.smart_shares), style = MaterialTheme.typography.bodySmall)
+            if (technical && current.inferredShares) Text(stringResource(R.string.smart_shares), style = MaterialTheme.typography.bodySmall)
             current.rows.forEachIndexed { index, row ->
                 val selectedId = selected[index]
                 val entry = byId[selectedId]
@@ -93,6 +94,8 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
                 val mass = finalWeights[index]
                 Text((picked?.let { if (ru) it.ru else it.en } ?: entry?.display(ru) ?: stringResource(R.string.smart_unresolved)) +
                     " · " + (mass?.let { stringResource(R.string.ai_grams,it) } ?: stringResource(R.string.ai_unknown_mass)), style = MaterialTheme.typography.bodyMedium)
+                if(entry?.isRecipe == true) Text(stringResource(R.string.smart_recipe_note),style=MaterialTheme.typography.bodySmall)
+                if(row.match.automatic && row.match.choices.size>1) Text(stringResource(R.string.smart_default_type),style=MaterialTheme.typography.bodySmall)
                 var choosing by remember(current, index) { mutableStateOf(!row.match.automatic) }
                 if (!choosing) TextButton(enabled = enabled, onClick = { choosing = true }) { Text(stringResource(R.string.nutr_change)) }
                 if (choosing) {
@@ -111,6 +114,7 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
                         OutlinedTextField(value = query, onValueChange = { query = it.take(160) }, enabled = enabled, label = { Text(stringResource(R.string.nutr_search)) }, modifier = Modifier.fillMaxWidth())
                         var matches by remember { mutableStateOf<List<FoodEntry>>(emptyList()) }
                         LaunchedEffect(query, foods) { matches = withContext(Dispatchers.Default) { NutritionCatalog.search(foods, query, 8) } }
+                        if(matches.isEmpty() && query.isNotBlank()) Text(stringResource(R.string.smart_no_matches),style=MaterialTheme.typography.bodySmall)
                         matches.forEach { food ->
                             TextButton(enabled = enabled, onClick = { selected[index] = food.id; choosing = false }) {
                                 Text(food.display(ru))
@@ -135,10 +139,11 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
             if (micros) Nutrient.entries.drop(6).forEach { NutrientLine(it, totals.getValue(it)) }
             TextButton(onClick = { technical = !technical }) { Text(stringResource(if (technical) R.string.diary_hide else R.string.diary_technical)) }
             if (technical) Text(stringResource(R.string.nutr_source), style = MaterialTheme.typography.bodySmall)
-            if (!manual) DiarySaveButton(meal.name, weighed, current.rows.mapIndexed { i, row ->
+            if (!manual && energy.amount != null) DiarySaveButton(meal.name, weighed, current.rows.mapIndexed { i, row ->
                 val picked = row.match.choices.firstOrNull { it.id == selected[i] }
                 picked?.let { if (ru) it.ru else it.en } ?: weighed[i].food?.display(ru) ?: row.ingredient.name
             }, reserve, true, portion, enabled, signatures)
+            if(energy.amount==null) Text(stringResource(R.string.smart_need_estimate),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = { manual = !manual }) { Text(stringResource(if (manual) R.string.smart_close_manual else R.string.smart_manual)) }
         }
     }

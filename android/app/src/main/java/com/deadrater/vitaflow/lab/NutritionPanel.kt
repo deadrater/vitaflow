@@ -89,14 +89,14 @@ internal fun NutritionEditor(meal: MealEstimate? = null, enabled: Boolean = true
                                     Column(Modifier.fillMaxWidth()) {
                                         Text(food.display(ru))
                                         if (ru && food.russian.isNotBlank()) Text(food.english, style = MaterialTheme.typography.labelSmall)
-                                        Text("USDA " + food.id + " · " + (food.values[0]?.toString() ?: "—") + " kcal / 100 g", style = MaterialTheme.typography.labelSmall)
+                                        Text((if(food.isRecipe) stringResource(R.string.smart_recipe_source) else "USDA SR28") + " " + food.id + " · " + (food.values[0]?.toString() ?: "—") + " kcal / 100 g", style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                             }
                             if (row.query.length >= 2 && matches.isEmpty() && catalog != null) Text(stringResource(R.string.nutr_no_match))
                         } else {
                             Text(row.selected.english, style = MaterialTheme.typography.bodySmall)
-                            Text("USDA SR28 · " + row.selected.id, style = MaterialTheme.typography.labelSmall)
+                            Text((if(row.selected.isRecipe) stringResource(R.string.smart_recipe_source) else "USDA SR28") + " · " + row.selected.id, style = MaterialTheme.typography.labelSmall)
                             TextButton(enabled = enabled, onClick = { rows[index] = row.copy(selected = null) }) { Text(stringResource(R.string.nutr_change)) }
                         }
                         OutlinedTextField(
