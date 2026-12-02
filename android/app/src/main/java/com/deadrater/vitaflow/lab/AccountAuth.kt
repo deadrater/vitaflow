@@ -28,10 +28,14 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 internal data class AccessAccount(val userId:String,val email:String,val status:String,val admin:Boolean)
-internal data class AuthView(val account:AccessAccount?=null,val checking:Boolean=false,val error:String?=null)
+internal data class AuthView(val account:AccessAccount?=null,val checking:Boolean=false,val error:String?=null,val hasSession:Boolean=false,val offline:Boolean=false)
+internal data class CachedApproval(val account:AccessAccount,val checkedAt:Long)
+internal const val OFFLINE_APPROVAL_MS=24L*60*60*1000
+internal fun usableApproval(cache:CachedApproval?,subject:String?,now:Long):AccessAccount? = cache?.takeIf{subject!=null&&it.account.userId==subject&&it.account.status=="approved"&&now-it.checkedAt in 0..OFFLINE_APPROVAL_MS}?.account?.copy(admin=false)
 private data class AuthTokens(val access:String,val refresh:String,val expires:Long)
 private data class PendingLogin(val verifier:String,val created:Long)
-private class AuthHttpError(val code:Int):Exception("Auth HTTP $code")
+private class AuthHttpError(val code:Int,val serverCode:String?=null):Exception("Auth HTTP $code")
+private class SessionExpired:Exception("Session expired")
 private fun b64(data:ByteArray)=Base64.encodeToString(data,Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 private fun sha256(value:String)=b64(MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)))
 private fun randomVerifier()=b64(ByteArray(48).also{SecureRandom().nextBytes(it)})
@@ -70,9 +74,9 @@ internal object AccountAuth {
     val configured get()=BuildConfig.SUPABASE_URL.isNotBlank()&&BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()
     private val gson=Gson()
     private val mutex=Mutex()
-    private val mutable=MutableStateFlow(AuthView())
+    private val mutable=MutableStateFlow(AuthView(checking=true))
     val state=mutable.asStateFlow()
-    // Access checks fail closed after a failed network check, including offline cold starts.
+    // Only a previously server-approved account may use bounded offline access.
     fun owner():String=state.value.account?.takeIf{it.status=="approved"}?.userId ?: error("No approved account")
 
     private fun request(path:String, body:JsonObject?=null, bearer:String?=null):JsonElement {
@@ -90,7 +94,10 @@ internal object AccountAuth {
                 conn.outputStream.use{it.write(gson.toJson(body).toByteArray(Charsets.UTF_8))}
             }
             val code=conn.responseCode
-            if(code !in 200..299)throw AuthHttpError(code)
+            if(code !in 200..299){
+                val serverCode=runCatching{conn.errorStream?.bufferedReader()?.use{it.readText().take(8192)}?.let{JsonParser.parseString(it).asJsonObject.get("error_code")?.asString}}.getOrNull()
+                throw AuthHttpError(code,serverCode)
+            }
             val text=conn.inputStream.bufferedReader().use{it.readText()}
             return if(text.isBlank())JsonObject() else JsonParser.parseString(text)
         }finally{conn.disconnect()}
@@ -103,7 +110,11 @@ internal object AccountAuth {
     private fun load(c:Context)=SecretStore.get(c,"tokens")?.let{gson.fromJson(it,AuthTokens::class.java)}
     private fun store(c:Context,t:AuthTokens){SecretStore.put(c,"tokens",gson.toJson(t))}
     private fun refresh(c:Context,t:AuthTokens):AuthTokens {
-        val fresh=parseTokens(request("/auth/v1/token?grant_type=refresh_token",json("refresh_token" to t.refresh)).asJsonObject)
+        val fresh=try{parseTokens(request("/auth/v1/token?grant_type=refresh_token",json("refresh_token" to t.refresh)).asJsonObject)}
+        catch(e:AuthHttpError){
+            if(e.code==401 || e.serverCode in setOf("refresh_token_not_found","refresh_token_already_used","session_not_found","session_expired","user_not_found","user_banned"))throw SessionExpired()
+            throw e
+        }
         store(c,fresh);return fresh
     }
     private fun valid(c:Context):AuthTokens {
@@ -122,6 +133,44 @@ internal object AccountAuth {
         catch(e:AuthHttpError){if(e.code!=401)throw e;t=refresh(c,t);request("/rest/v1/rpc/vitaflow_access_status",JsonObject(),t.access)}
         return parseAccount(r.asJsonObject)
     }
+    val nativeConfigured get()=configured&&BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
+    private fun subject(t:AuthTokens?):String?=runCatching{
+        val payload=t!!.access.split('.')[1]
+        UUID.fromString(JsonParser.parseString(String(Base64.decode(payload,Base64.URL_SAFE),Charsets.UTF_8)).asJsonObject.get("sub").asString).toString()
+    }.getOrNull()
+    private fun rememberApproval(c:Context,a:AccessAccount){
+        if(a.status=="approved")SecretStore.put(c,"approval",gson.toJson(CachedApproval(a,System.currentTimeMillis())))
+        else SecretStore.remove(c,"approval")
+    }
+    private fun accepted(c:Context,a:AccessAccount){
+        rememberApproval(c,a)
+        mutable.value=AuthView(account=a,hasSession=true)
+    }
+    private fun onCheckFailure(c:Context,e:Exception){
+        if(e is SessionExpired){
+            SecretStore.remove(c,"tokens");SecretStore.remove(c,"approval")
+            mutable.value=AuthView(error=e.message)
+            return
+        }
+        val t=load(c)
+        val transient=(e is java.io.IOException && e !is javax.net.ssl.SSLException)||(e is AuthHttpError && (e.code==429||e.code in 500..599))
+        val cached=if(transient) runCatching{SecretStore.get(c,"approval")?.let{gson.fromJson(it,CachedApproval::class.java)}}.getOrNull() else null
+        if(!transient)SecretStore.remove(c,"approval")
+        val offline=usableApproval(cached,subject(t),System.currentTimeMillis())
+        mutable.value=AuthView(account=offline,hasSession=t!=null,offline=offline!=null,error=e.message ?: e.javaClass.simpleName)
+    }
+    suspend fun signInGoogle(c:Context,idToken:String,nonce:String)=withContext(Dispatchers.IO){mutex.withLock{
+        check(nativeConfigured){"Google sign-in not configured"}
+        mutable.value=AuthView(checking=true)
+        SecretStore.remove(c,"approval")
+        SecretStore.remove(c,"pending")
+        try{
+            val t=parseTokens(request("/auth/v1/token?grant_type=id_token",json("provider" to "google","id_token" to idToken,"nonce" to nonce)).asJsonObject)
+            store(c,t)
+            accepted(c,access(c))
+        }catch(e:CancellationException){throw e}
+        catch(e:Exception){onCheckFailure(c,e)}
+    }}
     suspend fun begin(c:Context):Uri=withContext(Dispatchers.IO){mutex.withLock{
         check(configured){"Supabase not configured"}
         val verifier=randomVerifier()
@@ -141,22 +190,22 @@ internal object AccountAuth {
             val code=uri.getQueryParameter("code")?.takeIf{it.isNotBlank()} ?: error("Google sign-in cancelled or failed")
             val t=parseTokens(request("/auth/v1/token?grant_type=pkce",json("auth_code" to code,"code_verifier" to pending.verifier)).asJsonObject)
             store(c,t)
-            mutable.value=AuthView(account=access(c))
+            accepted(c,access(c))
         }catch(e:CancellationException){throw e}
         catch(e:Exception){mutable.value=AuthView(error=e.message ?: e.javaClass.simpleName)}
     }}
     suspend fun check(c:Context)=withContext(Dispatchers.IO){mutex.withLock{
         if(!configured){mutable.value=AuthView();return@withLock}
-        if(load(c)==null){mutable.value=AuthView();return@withLock}
+        if(load(c)==null){SecretStore.remove(c,"approval");mutable.value=AuthView();return@withLock}
+        if(mutable.value.account==null)mutable.value=AuthView(checking=true,hasSession=true)
         try{
-            val a=access(c)
-            mutable.value=AuthView(account=a)
+            accepted(c,access(c))
         }catch(e:CancellationException){throw e}
-        catch(e:Exception){mutable.value=AuthView(error=e.message ?: e.javaClass.simpleName)}
+        catch(e:Exception){onCheckFailure(c,e)}
     }}
     suspend fun logout(c:Context)=withContext(Dispatchers.IO){mutex.withLock{
         val token=load(c)?.access
-        SecretStore.remove(c,"tokens");SecretStore.remove(c,"pending")
+        SecretStore.remove(c,"tokens");SecretStore.remove(c,"pending");SecretStore.remove(c,"approval")
         mutable.value=AuthView()
         if(token!=null)runCatching{request("/auth/v1/logout?scope=local",JsonObject(),token)}
         Unit

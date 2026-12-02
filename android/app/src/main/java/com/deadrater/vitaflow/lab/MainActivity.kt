@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import android.os.Build
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -61,13 +63,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while(true){AccountAuth.check(applicationContext);delay(60000)}
+            }
+        }
         setContent {
             LabTheme {
                 val auth by AccountAuth.state.collectAsState()
-                LaunchedEffect(Unit) {
-                    AccountAuth.check(applicationContext)
-                    while(true){delay(60000);AccountAuth.check(applicationContext)}
-                }
                 val account=auth.account
                 if(account?.status=="approved") key(account.userId) { LabApp(account) }
                 else AuthGate(auth)
@@ -136,6 +139,8 @@ private fun LabApp(account: AccessAccount) {
                 },navigationIcon={
                     if(screen !in tabs)TextButton(onClick={route=LabScreen.SETTINGS.name}){Text(stringResource(R.string.back))}
                 },colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.background))
+                val authState by AccountAuth.state.collectAsState()
+                if(authState.offline) Text(stringResource(R.string.auth_offline),modifier=Modifier.padding(horizontal=20.dp,vertical=4.dp),color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.labelSmall)
                 GlobalDownloadBar()
             }
         },

@@ -240,4 +240,14 @@
     <string name="flow_food_hero">What are you eating?</string>
     <string name="flow_food_hint">Take a photo or choose up to five angles.</string>
     <string name="flow_take_photo">Take a photo</string>
+    <string name="auth_tagline">Your health. Your rhythm.</string>
+    <string name="auth_welcome">Welcome</string>
+    <string name="auth_intro">Sign in with your Google account to request access.</string>
+    <string name="auth_connecting">Restoring your account…</string>
+    <string name="auth_reconnecting">Connection interrupted</string>
+    <string name="auth_session_kept">Your session is saved. Retry when connected.</string>
+    <string name="auth_privacy">Your meals and health data stay on your device.</string>
+    <string name="auth_updates">App updates</string>
+    <string name="auth_offline">Offline · access will be checked when online</string>
+    <string name="auth_google_config">Google login is not configured in this build.</string>
 </resources>

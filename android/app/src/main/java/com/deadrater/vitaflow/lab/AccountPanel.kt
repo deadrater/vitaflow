@@ -1,6 +1,31 @@
 package com.deadrater.vitaflow.lab
 
-import android.content.Intent
+import android.content.Context
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawingPadding
+import java.security.SecureRandom
+import java.security.MessageDigest
+import android.util.Base64
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,39 +39,111 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+private suspend fun nativeGoogle(context:Context){
+    val raw=Base64.encodeToString(ByteArray(32).also{SecureRandom().nextBytes(it)},Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+    val hash=MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8)).joinToString(""){ "%02x".format(it.toInt() and 255) }
+    val option=GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID).setNonce(hash).build()
+    val result=CredentialManager.create(context).getCredential(context=context,request=GetCredentialRequest.Builder().addCredentialOption(option).build())
+    val credential=result.credential
+    check(credential is CustomCredential && credential.type==GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL){"Unexpected Google credential"}
+    val token=GoogleIdTokenCredential.createFrom(credential.data).idToken
+    AccountAuth.signInGoogle(context.applicationContext,token,raw)
+}
+
+private suspend fun signOut(context:Context){
+    AccountAuth.logout(context)
+    try{CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())}
+    catch(e:CancellationException){throw e}
+    catch(_:Exception){}
+}
+
+@Composable
+private fun AuthEmblem(){
+    var shown by remember{mutableStateOf(false)}
+    LaunchedEffect(Unit){shown=true}
+    val draw by animateFloatAsState(if(shown)1f else 0f,tween(1100,easing=FastOutSlowInEasing),label="brand ring")
+    val mint=MaterialTheme.colorScheme.primary
+    Box(Modifier.size(176.dp),contentAlignment=Alignment.Center){
+        Canvas(Modifier.fillMaxSize()){
+            drawCircle(Brush.radialGradient(listOf(mint.copy(alpha=.20f),Color.Transparent)),radius=size.minDimension/2)
+            val r=size.minDimension*.38f
+            drawCircle(mint.copy(alpha=.14f),radius=r,style=Stroke(2.dp.toPx()))
+            drawArc(mint,-90f,270f*draw,false,Offset(center.x-r,center.y-r),androidx.compose.ui.geometry.Size(r*2,r*2),style=Stroke(4.dp.toPx(),cap=StrokeCap.Round))
+        }
+        FlowIcon("health",Modifier.size(66.dp),mint)
+    }
+}
+
 @Composable
 internal fun AuthGate(view:AuthView){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var busy by remember{mutableStateOf(false)}
     var error by remember{mutableStateOf<String?>(null)}
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
-        Text("VITAFLOW",style=MaterialTheme.typography.displaySmall,color=MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.auth_private),style=MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(24.dp))
-        val account=view.account
-        if(view.checking||busy)CircularProgressIndicator()
-        else if(!AccountAuth.configured)Text(stringResource(R.string.auth_not_configured))
-        else if(account!=null){
-            Text(account.email)
-            Text(stringResource(if(account.status=="revoked")R.string.auth_revoked else R.string.auth_pending))
-        }else Button(onClick={
-            busy=true;error=null
-            scope.launch{
-                try{context.startActivity(Intent(Intent.ACTION_VIEW,AccountAuth.begin(context)))}
-                catch(e:CancellationException){throw e}
-                catch(e:Exception){error=e.message ?: e.javaClass.simpleName}
-                finally{busy=false}
+    var updates by remember{mutableStateOf(false)}
+    var appeared by remember{mutableStateOf(false)}
+    LaunchedEffect(Unit){appeared=true}
+    val bg=MaterialTheme.colorScheme.background
+    val mint=MaterialTheme.colorScheme.primary
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(mint.copy(alpha=.10f),bg,bg)))){
+        Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal=28.dp,vertical=24.dp),horizontalAlignment=Alignment.CenterHorizontally){
+            Spacer(Modifier.height(32.dp))
+            AuthEmblem()
+            Text("vitaflow.",style=MaterialTheme.typography.displayMedium,fontWeight=FontWeight.Bold,color=mint)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.auth_tagline),style=MaterialTheme.typography.titleMedium,textAlign=TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.auth_private),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(34.dp))
+            AnimatedVisibility(appeared,enter=fadeIn(tween(420))+slideInVertically(tween(500)){it/6}){
+                Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
+                    Column(Modifier.padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)){
+                        val account=view.account
+                        when{
+                            view.checking||busy->{CircularProgressIndicator(Modifier.size(32.dp));Text(stringResource(R.string.auth_connecting))}
+                            !AccountAuth.configured->Text(stringResource(R.string.auth_not_configured))
+                            account!=null->{
+                                Box(Modifier.size(56.dp).background(mint.copy(alpha=.13f),CircleShape),contentAlignment=Alignment.Center){FlowIcon("health",tint=mint)}
+                                Text(stringResource(if(account.status=="revoked")R.string.auth_revoked else R.string.auth_pending),style=MaterialTheme.typography.titleLarge,textAlign=TextAlign.Center)
+                                Text(account.email,style=MaterialTheme.typography.bodyMedium,textAlign=TextAlign.Center)
+                            }
+                            view.hasSession->{
+                                Text(stringResource(R.string.auth_reconnecting),style=MaterialTheme.typography.titleLarge,textAlign=TextAlign.Center)
+                                Text(stringResource(R.string.auth_session_kept),textAlign=TextAlign.Center)
+                            }
+                            else->{
+                                Text(stringResource(R.string.auth_welcome),style=MaterialTheme.typography.headlineSmall)
+                                Text(stringResource(R.string.auth_intro),textAlign=TextAlign.Center,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                Button(enabled=AccountAuth.nativeConfigured,onClick={
+                                    busy=true;error=null
+                                    scope.launch{
+                                        try{nativeGoogle(context)}
+                                        catch(e:CancellationException){throw e}
+                                        catch(_:GetCredentialCancellationException){}
+                                        catch(e:Exception){error=e.javaClass.simpleName}
+                                        finally{busy=false}
+                                    }
+                                },modifier=Modifier.fillMaxWidth().height(54.dp),colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=Color(0xFF202124))){
+                                    Text("G",color=Color(0xFF4285F4),fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleLarge)
+                                    Spacer(Modifier.width(12.dp));Text(stringResource(R.string.auth_google),fontWeight=FontWeight.Medium)
+                                }
+                                if(!AccountAuth.nativeConfigured)Text(stringResource(R.string.auth_google_config),style=MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        if(AccountAuth.configured&&!busy&&!view.checking&&(account!=null||view.hasSession)){
+                            Button(onClick={scope.launch{AccountAuth.check(context)}},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.refresh))}
+                            TextButton(onClick={scope.launch{signOut(context)}}){Text(stringResource(R.string.auth_logout))}
+                        }
+                        (error?:view.error)?.let{Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)}
+                    }
+                }
             }
-        },modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.auth_google))}
-        if(AccountAuth.configured&&!busy){
-            TextButton(onClick={scope.launch{AccountAuth.check(context)}}){Text(stringResource(R.string.refresh))}
-            TextButton(onClick={scope.launch{AccountAuth.logout(context)}}){Text(stringResource(R.string.auth_logout))}
+            Spacer(Modifier.height(20.dp))
+            Text(stringResource(R.string.auth_privacy),textAlign=TextAlign.Center,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick={updates=!updates}){Text(stringResource(R.string.auth_updates))}
+            AnimatedVisibility(updates){UpdatePanel()}
+            Text("VITAFLOW  "+BuildConfig.VERSION_NAME,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        (error?:view.error)?.let{Text(it,color=MaterialTheme.colorScheme.error)}
-        Spacer(Modifier.height(20.dp))
-        UpdatePanel()
     }
 }
 
@@ -61,7 +158,7 @@ internal fun AccountSettings(account:AccessAccount){
             Text(account.email)
             Text(stringResource(R.string.auth_local_note),style=MaterialTheme.typography.bodySmall)
             if(account.admin)Button(onClick={adminOpen=!adminOpen},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.auth_admin))}
-            TextButton(onClick={scope.launch{AccountAuth.logout(context)}}){Text(stringResource(R.string.auth_logout))}
+            TextButton(onClick={scope.launch{signOut(context)}}){Text(stringResource(R.string.auth_logout))}
         }
     }
     if(account.admin&&adminOpen)AdminUsers()

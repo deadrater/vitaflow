@@ -240,4 +240,14 @@
     <string name="flow_food_hero">Что сегодня на тарелке?</string>
     <string name="flow_food_hint">Сделай фото или выбери до пяти ракурсов.</string>
     <string name="flow_take_photo">Сфотографировать</string>
+    <string name="auth_tagline">Твоё здоровье. Твой ритм.</string>
+    <string name="auth_welcome">Добро пожаловать</string>
+    <string name="auth_intro">Войди через Google, чтобы получить доступ.</string>
+    <string name="auth_connecting">Восстанавливаем аккаунт…</string>
+    <string name="auth_reconnecting">Нет связи с сервером</string>
+    <string name="auth_session_kept">Вход сохранён. Повтори проверку при появлении сети.</string>
+    <string name="auth_privacy">Дневник питания и данные здоровья остаются на устройстве.</string>
+    <string name="auth_updates">Обновления приложения</string>
+    <string name="auth_offline">Офлайн · проверим доступ при подключении</string>
+    <string name="auth_google_config">В этой сборке не настроен Google-вход.</string>
 </resources>

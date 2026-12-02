@@ -12,7 +12,10 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = providers.gradleProperty("labVersionCode").orNull?.toInt() ?: 2
-        versionName = "0.0.9-alpha"
+        versionName = "0.0.9.1-alpha"
+        val googleClientId = System.getenv("GOOGLE_WEB_CLIENT_ID").orEmpty().trim()
+        require(googleClientId.isEmpty() || googleClientId.matches(Regex("[A-Za-z0-9_-]+[.]apps[.]googleusercontent[.]com"))) { "Invalid Google Web client ID" }
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
         val authUrl = System.getenv("SUPABASE_URL").orEmpty().trim().trimEnd('/')
         val authKey = System.getenv("SUPABASE_PUBLISHABLE_KEY").orEmpty().trim()
         require(authUrl.isEmpty() || authUrl.matches(Regex("https://[a-z0-9-]+[.]supabase[.]co"))) { "Invalid SUPABASE_URL" }
@@ -56,6 +59,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("androidx.core:core-ktx:1.15.0")
