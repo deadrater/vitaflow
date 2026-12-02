@@ -217,4 +217,27 @@
     <string name="auth_approve">Разрешить доступ</string>
     <string name="auth_revoke">Отозвать доступ</string>
     <string name="auth_no_requests">Заявок пока нет</string>
+    <string name="flow_energy">Калории за день</string>
+    <string name="flow_goal">Цель</string>
+    <string name="flow_goal_note">Личная цель калорий. Оставьте поле пустым, чтобы убрать цель.</string>
+    <string name="flow_kcal">ккал</string>
+    <string name="flow_of_goal">из %1$d ккал</string>
+    <string name="flow_grams">%1$.0f г</string>
+    <string name="flow_remaining">Осталось %1$.0f ккал</string>
+    <string name="flow_over">Выше цели на %1$.0f ккал</string>
+    <string name="flow_meals">Приёмы пищи</string>
+    <string name="flow_add_title">Добавить еду</string>
+    <string name="flow_preferences">Предпочтения</string>
+    <string name="flow_ai_subtitle">Локальная модель и загрузки</string>
+    <string name="flow_nutrition_subtitle">Ручной ввод продуктов</string>
+    <string name="flow_developer">Инструменты разработчика</string>
+    <string name="flow_activity">Твоя активность</string>
+    <string name="flow_health_today">Сегодня · Health Connect · нет данных — прочерк</string>
+    <string name="flow_health_steps">шагов сегодня</string>
+    <string name="flow_km">%1$.1f км</string>
+    <string name="flow_hours">%1$.1f ч</string>
+    <string name="flow_bpm">%1$d уд/мин</string>
+    <string name="flow_food_hero">Что сегодня на тарелке?</string>
+    <string name="flow_food_hint">Сделай фото или выбери до пяти ракурсов.</string>
+    <string name="flow_take_photo">Сфотографировать</string>
 </resources>

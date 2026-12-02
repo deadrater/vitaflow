@@ -217,4 +217,27 @@
     <string name="auth_approve">Approve access</string>
     <string name="auth_revoke">Revoke access</string>
     <string name="auth_no_requests">No requests yet</string>
+    <string name="flow_energy">Energy today</string>
+    <string name="flow_goal">Set goal</string>
+    <string name="flow_goal_note">Optional personal calorie goal. Leave blank to remove it.</string>
+    <string name="flow_kcal">kcal</string>
+    <string name="flow_of_goal">of %1$d kcal</string>
+    <string name="flow_grams">%1$.0f g</string>
+    <string name="flow_remaining">%1$.0f kcal remaining</string>
+    <string name="flow_over">%1$.0f kcal above goal</string>
+    <string name="flow_meals">Meals</string>
+    <string name="flow_add_title">Add a meal</string>
+    <string name="flow_preferences">Preferences</string>
+    <string name="flow_ai_subtitle">Local model and downloads</string>
+    <string name="flow_nutrition_subtitle">Manual food entry</string>
+    <string name="flow_developer">Developer tools</string>
+    <string name="flow_activity">Your activity</string>
+    <string name="flow_health_today">Today · Health Connect · no data shown as —</string>
+    <string name="flow_health_steps">steps today</string>
+    <string name="flow_km">%1$.1f km</string>
+    <string name="flow_hours">%1$.1f h</string>
+    <string name="flow_bpm">%1$d bpm</string>
+    <string name="flow_food_hero">What are you eating?</string>
+    <string name="flow_food_hint">Take a photo or choose up to five angles.</string>
+    <string name="flow_take_photo">Take a photo</string>
 </resources>

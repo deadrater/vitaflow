@@ -1,6 +1,15 @@
 package com.deadrater.vitaflow.lab
 
 import android.content.Intent
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import android.os.Build
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.collectAsState
@@ -78,23 +87,29 @@ class MainActivity : ComponentActivity() {
 }
 
 private val lightColors = lightColorScheme(
-    primary = Color(0xFF08784E),
-    secondary = Color(0xFF4A6356),
-    background = Color(0xFFF5FAF6),
-    surface = Color(0xFFF5FAF6)
+    primary=Color(0xFF116B49), onPrimary=Color.White,
+    primaryContainer=Color(0xFFD8F5E5), onPrimaryContainer=Color(0xFF12472F),
+    secondary=Color(0xFF476B5B), secondaryContainer=Color(0xFFE0F0E7), onSecondaryContainer=Color(0xFF17432F),
+    background=Color(0xFFF3F7F4), onBackground=Color(0xFF17261F),
+    surface=Color(0xFFF3F7F4), onSurface=Color(0xFF17261F),
+    surfaceContainer=Color.White, surfaceContainerHigh=Color(0xFFE8F0EB),
+    surfaceVariant=Color(0xFFE5EEE8), onSurfaceVariant=Color(0xFF52645A), outlineVariant=Color(0xFFD4E0D9)
 )
 private val darkColors = darkColorScheme(
-    primary = Color(0xFF64E2A3),
-    secondary = Color(0xFFACCDBB),
-    background = Color(0xFF101412),
-    surface = Color(0xFF101412),
-    surfaceVariant = Color(0xFF26352C)
+    primary=Color(0xFF83E6B3), onPrimary=Color(0xFF103823),
+    primaryContainer=Color(0xFF214C36), onPrimaryContainer=Color(0xFFD0F9DF),
+    secondary=Color(0xFFAACDBA), secondaryContainer=Color(0xFF244634), onSecondaryContainer=Color(0xFFB4F1CF),
+    background=Color(0xFF0D1713), onBackground=Color(0xFFEEF6F0),
+    surface=Color(0xFF0D1713), onSurface=Color(0xFFEEF6F0),
+    surfaceContainer=Color(0xFF182720), surfaceContainerHigh=Color(0xFF21342A),
+    surfaceVariant=Color(0xFF21342A), onSurfaceVariant=Color(0xFFB1C6B9), outlineVariant=Color(0xFF30463A)
 )
 
 @Composable
 private fun LabTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) darkColors else lightColors,
+        shapes = Shapes(small=RoundedCornerShape(12.dp),medium=RoundedCornerShape(20.dp),large=RoundedCornerShape(28.dp)),
         content = content
     )
 }
@@ -103,100 +118,73 @@ private fun LabTheme(content: @Composable () -> Unit) {
 @Composable
 private fun LabApp(account: AccessAccount) {
     var route by rememberSaveable { mutableStateOf(LabScreen.HOME.name) }
-    val screen = LabScreen.fromRoute(route)
-    val tabs = listOf(LabScreen.HOME, LabScreen.FOOD, LabScreen.HEALTH, LabScreen.SETTINGS)
-    BackHandler(enabled = screen != LabScreen.HOME) { route = if (screen in tabs) LabScreen.HOME.name else LabScreen.SETTINGS.name }
-
+    val screen=LabScreen.fromRoute(route)
+    val tabs=listOf(LabScreen.HOME,LabScreen.FOOD,LabScreen.HEALTH,LabScreen.SETTINGS)
+    val holder=rememberSaveableStateHolder()
+    BackHandler(enabled=screen!=LabScreen.HOME){route=if(screen in tabs)LabScreen.HOME.name else LabScreen.SETTINGS.name}
     Scaffold(
-        topBar = {
+        containerColor=MaterialTheme.colorScheme.background,
+        topBar={
             Column {
-            TopAppBar(
-                title = { Text(if (screen == LabScreen.HOME) "VITAFLOW" else stringResource(screen.titleRes())) },
-                navigationIcon = {
-                    if (screen !in tabs && screen != LabScreen.DIARY) {
-                        TextButton(onClick = { route = LabScreen.SETTINGS.name }) {
-                            Text(stringResource(R.string.back))
-                        }
-                    }
-                }
-            )
-            GlobalDownloadBar()
+                TopAppBar(title={
+                    Text(when(screen){
+                        LabScreen.HOME->"VITAFLOW"
+                        LabScreen.FOOD->stringResource(R.string.flow_add_title)
+                        LabScreen.HEALTH->stringResource(R.string.nav_health)
+                        else->stringResource(screen.titleRes())
+                    },style=MaterialTheme.typography.headlineSmall)
+                },navigationIcon={
+                    if(screen !in tabs)TextButton(onClick={route=LabScreen.SETTINGS.name}){Text(stringResource(R.string.back))}
+                },colors=TopAppBarDefaults.topAppBarColors(containerColor=MaterialTheme.colorScheme.background))
+                GlobalDownloadBar()
             }
         },
-        bottomBar = {
-            NavigationBar {
-                tabs.forEach { tab ->
-                    val selected = screen == tab || (tab == LabScreen.HOME && screen == LabScreen.DIARY) || (tab == LabScreen.SETTINGS && screen !in tabs && screen != LabScreen.DIARY)
-                    NavigationBarItem(selected = selected, onClick = { route = tab.name },
-                        icon = { Text(when(tab) { LabScreen.HOME -> "◉"; LabScreen.FOOD -> "＋"; LabScreen.HEALTH -> "♥"; else -> "⚙" }, style = MaterialTheme.typography.titleLarge) },
-                        label = { Text(stringResource(when(tab) { LabScreen.HOME -> R.string.nav_today; LabScreen.FOOD -> R.string.nav_food; LabScreen.HEALTH -> R.string.nav_health; else -> R.string.nav_settings })) })
+        bottomBar={
+            NavigationBar(containerColor=MaterialTheme.colorScheme.surfaceContainer,tonalElevation=0.dp){
+                tabs.forEach{tab->
+                    val selected=screen==tab||(tab==LabScreen.SETTINGS&&screen !in tabs)
+                    NavigationBarItem(selected=selected,onClick={route=tab.name},
+                        icon={FlowIcon(when(tab){LabScreen.HOME->"home";LabScreen.FOOD->"food";LabScreen.HEALTH->"health";else->"settings"},tint=if(selected)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)},
+                        label={Text(stringResource(when(tab){LabScreen.HOME->R.string.nav_today;LabScreen.FOOD->R.string.nav_food;LabScreen.HEALTH->R.string.nav_health;else->R.string.nav_settings}))},
+                        colors=NavigationBarItemDefaults.colors(indicatorColor=MaterialTheme.colorScheme.primaryContainer,selectedTextColor=MaterialTheme.colorScheme.primary,unselectedTextColor=MaterialTheme.colorScheme.onSurfaceVariant))
                 }
             }
         }
-    ) { padding ->
-        if (screen == LabScreen.SETTINGS) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    Text(
-                        stringResource(R.string.engineering_build, BuildConfig.VERSION_NAME),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Text(stringResource(R.string.home_intro), modifier = Modifier.padding(top = 8.dp))
-                }
-                item { AccountSettings(account) }
-                item { UpdatePanel() }
-                item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(stringResource(R.string.test_device), style = MaterialTheme.typography.labelMedium)
-                            Text("${Build.MANUFACTURER} ${Build.MODEL}", style = MaterialTheme.typography.titleLarge)
-                        }
-                    }
-                }
-                items(LabScreen.modules.filter { it !in tabs && it != LabScreen.DIARY }, key = { it.name }) { module ->
-                    Card(onClick = { route = module.name }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(module.titleRes()), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(module.descriptionRes()), style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                stringResource(if (module in listOf(LabScreen.DEBUG, LabScreen.HEALTH, LabScreen.FOOD, LabScreen.AI, LabScreen.NUTRITION, LabScreen.DIARY)) R.string.status_available else R.string.status_planned),
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (screen != LabScreen.HOME && screen != LabScreen.DIARY && screen != LabScreen.FOOD) item { Text(stringResource(screen.descriptionRes()), style = MaterialTheme.typography.bodyLarge) }
-                if (screen == LabScreen.DEBUG) {
-                    item { DebugPanel() }
-                } else if (screen == LabScreen.HEALTH) {
-                    item { HealthInspector() }
-                } else if (screen == LabScreen.FOOD || screen == LabScreen.AI) {
-                    item { LocalAiPanel(showFood = screen == LabScreen.FOOD) }
-                } else if (screen == LabScreen.DIARY || screen == LabScreen.HOME) {
-                    item { DiaryPanel(onAdd = { route = LabScreen.FOOD.name }) }
-                } else if (screen == LabScreen.NUTRITION) {
-                    item { NutritionEditor() }
-                } else {
-                    item {
-                        Card {
-                            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                Text(stringResource(R.string.status_planned), color = MaterialTheme.colorScheme.primary)
-                                Text(stringResource(R.string.not_implemented), modifier = Modifier.padding(top = 8.dp))
+    ){padding->
+        AnimatedContent(targetState=screen,modifier=Modifier.fillMaxSize().padding(padding),
+            transitionSpec={
+                (fadeIn(tween(220))+slideInHorizontally(tween(300)){it/14}) togetherWith
+                (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/20})
+            },label="screen"){target->
+            holder.SaveableStateProvider(target.name){
+                LazyColumn(Modifier.fillMaxSize(),contentPadding=androidx.compose.foundation.layout.PaddingValues(20.dp,8.dp,20.dp,24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+                    when(target){
+                        LabScreen.HOME,LabScreen.DIARY->item{DiaryPanel(onAdd={route=LabScreen.FOOD.name})}
+                        LabScreen.FOOD->item{LocalAiPanel(showFood=true)}
+                        LabScreen.HEALTH->item{HealthOverview()}
+                        LabScreen.SETTINGS->{
+                            item{AccountSettings(account)}
+                            item{Text(stringResource(R.string.flow_preferences),style=MaterialTheme.typography.titleMedium)}
+                            item{FlowSetting(stringResource(R.string.ai_title),stringResource(R.string.flow_ai_subtitle)){route=LabScreen.AI.name}}
+                            item{FlowSetting(stringResource(R.string.nutrition_title),stringResource(R.string.flow_nutrition_subtitle)){route=LabScreen.NUTRITION.name}}
+                            item{UpdatePanel()}
+                            item{
+                                var expanded by rememberSaveable{mutableStateOf(false)}
+                                TextButton(onClick={expanded=!expanded}){Text(stringResource(R.string.flow_developer))}
+                                AnimatedVisibility(expanded){
+                                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                        FlowSetting(stringResource(R.string.debug_title),BuildConfig.VERSION_NAME){route=LabScreen.DEBUG.name}
+                                        FlowSetting(stringResource(R.string.health_title),stringResource(R.string.health_description)){route=LabScreen.CLOUD.name}
+                                        Text(Build.MANUFACTURER+" "+Build.MODEL,style=MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             }
                         }
+                        LabScreen.AI->item{LocalAiPanel(showFood=false)}
+                        LabScreen.NUTRITION->item{NutritionEditor()}
+                        LabScreen.DEBUG->item{DebugPanel()}
+                        LabScreen.CLOUD->item{HealthInspector()}
+                        else->item{Text(stringResource(R.string.not_implemented))}
                     }
                 }
             }
@@ -243,7 +231,7 @@ private fun LabScreen.titleRes(): Int = when (this) {
     LabScreen.DIARY -> R.string.diary_title
     LabScreen.NUTRITION -> R.string.nutrition_title
     LabScreen.BENCHMARK -> R.string.benchmark_title
-    LabScreen.CLOUD -> R.string.cloud_title
+    LabScreen.CLOUD -> R.string.health_title
     LabScreen.DEBUG -> R.string.debug_title
 }
 

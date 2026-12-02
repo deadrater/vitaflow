@@ -1,6 +1,13 @@
 package com.deadrater.vitaflow.lab
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -113,6 +120,10 @@ internal fun DiarySaveButton(
 internal fun DiaryPanel(onAdd: () -> Unit) {
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
+    val prefs=remember(context){context.getSharedPreferences("flow_goals_"+AccountAuth.owner(),android.content.Context.MODE_PRIVATE)}
+    var goal by remember { mutableStateOf(prefs.getInt("kcal",0).takeIf{it>0}) }
+    var goalOpen by remember { mutableStateOf(false) }
+    var goalText by remember { mutableStateOf("") }
     var dateString by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val day=LocalDate.parse(dateString)
     val revision by MealDiary.revision.collectAsState()
@@ -134,7 +145,7 @@ internal fun DiaryPanel(onAdd: () -> Unit) {
             TextButton(enabled=day.isBefore(LocalDate.now()),onClick={dateString=day.plusDays(1).toString()}) {Text("›")}
         }
         if(day!=LocalDate.now()) TextButton(onClick={dateString=LocalDate.now().toString()}) {Text(stringResource(R.string.diary_today))}
-        Button(onClick=onAdd,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.diary_add))}
+        Button(onClick=onAdd,modifier=Modifier.fillMaxWidth().height(54.dp)){FlowIcon("food",tint=MaterialTheme.colorScheme.onPrimary);Text("  "+stringResource(R.string.diary_add))}
         error?.let {
             Text(it,color=MaterialTheme.colorScheme.error)
             TextButton(onClick={retry++}){Text(stringResource(R.string.refresh))}
@@ -143,16 +154,8 @@ internal fun DiaryPanel(onAdd: () -> Unit) {
         if(entries==null) Text(stringResource(R.string.diary_loading))
         else {
             val summary=summarizeDay(entries)
-            Card(Modifier.fillMaxWidth()){
-                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    Text(stringResource(R.string.diary_day_total),style=MaterialTheme.typography.titleMedium)
-                    Text(summary.budget.amount?.let{stringResource(R.string.smart_kcal,it)+if(summary.budget.complete) "" else " *"} ?: "—",style=MaterialTheme.typography.headlineLarge)
-                    val base=summary.totals.getValue(Nutrient.ENERGY).amount
-                    if(base!=null && summary.budget.amount!=base) Text(stringResource(R.string.smart_base_kcal,base),style=MaterialTheme.typography.bodySmall)
-                    Nutrient.entries.drop(1).take(3).forEach{NutrientLine(it,summary.totals.getValue(it))}
-                    if(entries.isNotEmpty()&&!summary.budget.complete) Text(stringResource(R.string.nutr_partial),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)
-                }
-            }
+            FlowCalorieCard(summary,entries.isEmpty(),goal){goalText=goal?.toString().orEmpty();goalOpen=true}
+            Text(stringResource(R.string.flow_meals),style=MaterialTheme.typography.titleLarge)
             if(entries.isEmpty()) Text(stringResource(R.string.diary_empty))
             entries.forEach{ meal -> key(meal.id){
                 var expanded by remember {mutableStateOf(false)}
@@ -167,18 +170,25 @@ internal fun DiaryPanel(onAdd: () -> Unit) {
                             TextButton(onClick={expanded=!expanded}){Text(stringResource(if(expanded)R.string.diary_hide else R.string.diary_details))}
                             TextButton(onClick={pendingDelete=meal}){Text(stringResource(R.string.diary_delete))}
                         }
-                        if(expanded){
+                        AnimatedVisibility(expanded){
+                          Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
                             meal.ingredients.forEach { ing ->
                                 Text(ingredientIcon(ing.name)+" "+ing.name+" · "+(ing.grams?.let{stringResource(R.string.ai_grams,it)} ?: "—"))
                             }
                             Nutrient.entries.forEach { n -> NutrientLine(n,meal.totals[n.name] ?: NutrientTotal(null,0,meal.ingredients.size)) }
                             if(meal.reserve) Text(stringResource(R.string.smart_reserve_note),style=MaterialTheme.typography.bodySmall)
+                          }
                         }
                     }
                 }
             }}
         }
     }
+    if(goalOpen)AlertDialog(onDismissRequest={goalOpen=false},title={Text(stringResource(R.string.flow_goal))},
+        text={Column{Text(stringResource(R.string.flow_goal_note));OutlinedTextField(goalText,{goalText=it.filter{c->c.isDigit()}.take(5)},label={Text(stringResource(R.string.flow_kcal))},singleLine=true)}},
+        confirmButton={TextButton(enabled=goalText.isBlank()||goalText.toIntOrNull()?.let{it in 500..10000}==true,onClick={
+            goal=goalText.toIntOrNull();prefs.edit().putInt("kcal",goal?:0).apply();goalOpen=false
+        }){Text(stringResource(R.string.diary_confirm))}},dismissButton={TextButton(onClick={goalOpen=false}){Text(stringResource(R.string.ai_cancel))}})
     pendingDelete?.let{ meal -> AlertDialog(
         onDismissRequest={if(!deleting)pendingDelete=null},
         title={Text(stringResource(R.string.diary_delete))},

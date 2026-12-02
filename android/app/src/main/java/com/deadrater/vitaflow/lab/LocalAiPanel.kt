@@ -6,6 +6,22 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import android.graphics.ImageDecoder
+import androidx.core.content.FileProvider
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,7 +113,13 @@ internal fun LocalAiPanel(showFood: Boolean) {
             result = null
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    var cameraUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val camera=rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()){ok->
+        val uri=cameraUri?.let(Uri::parse)
+        if(ok&&uri!=null){photos=(photos+uri).take(5);answers=emptyList();clarification="";result=null}
+        cameraUri=null
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (!showFood || !ready || advanced) Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(LocalMealModel.NAME, style = MaterialTheme.typography.titleLarge)
@@ -131,10 +153,42 @@ internal fun LocalAiPanel(showFood: Boolean) {
         if (showFood) {
             TextButton(onClick = { advanced = !advanced }) { Text(stringResource(if (advanced) R.string.diary_hide else R.string.food_advanced)) }
             if (advanced) Text(stringResource(R.string.ai_food_note), style = MaterialTheme.typography.bodyMedium)
-            Button(enabled = !busy, onClick = {
-                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }) { Text(stringResource(R.string.ai_select_photos, photos.size)) }
-            if (photos.isNotEmpty()) TextButton(enabled = !busy, onClick = { photos = emptyList(); answers = emptyList(); clarification = ""; result = null }) { Text(stringResource(R.string.ai_clear_photos)) }
+            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp)){
+                Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    FlowIcon("camera",Modifier.size(54.dp),MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.flow_food_hero),style=MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.flow_food_hint),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    if(photos.isNotEmpty()){
+                        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                            photos.forEach { uri ->
+                                var thumb by remember(uri){mutableStateOf<android.graphics.Bitmap?>(null)}
+                                LaunchedEffect(uri){
+                                    thumb=withContext(Dispatchers.IO){
+                                        runCatching{ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver,uri)){d,info,_->val f=minOf(1.0,160.0/maxOf(info.size.width,info.size.height));d.setTargetSize((info.size.width*f).toInt().coerceAtLeast(1),(info.size.height*f).toInt().coerceAtLeast(1));d.allocator=ImageDecoder.ALLOCATOR_SOFTWARE}}.getOrNull()
+                                    }
+                                }
+                                thumb?.let{Image(it.asImageBitmap(),null,Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(10.dp)),contentScale=ContentScale.Crop)}
+                            }
+                        }
+                    }
+                    Button(enabled=!busy&&photos.size<5,onClick={
+                        try{
+                            val dir=File(context.cacheDir,"meal-camera").apply{mkdirs()}
+                            val file=File.createTempFile("meal-",".jpg",dir)
+                            val uri=FileProvider.getUriForFile(context,context.packageName+".updates",file)
+                            cameraUri=uri.toString();camera.launch(uri)
+                        }catch(e:Exception){error=e.javaClass.simpleName}
+                    },modifier=Modifier.fillMaxWidth().height(52.dp)){
+                        FlowIcon("camera",tint=MaterialTheme.colorScheme.onPrimary);Text("  "+stringResource(R.string.flow_take_photo))
+                    }
+                    androidx.compose.material3.OutlinedButton(enabled=!busy,onClick={
+                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },modifier=Modifier.fillMaxWidth()){
+                        FlowIcon("gallery",tint=MaterialTheme.colorScheme.primary);Text("  "+stringResource(R.string.ai_select_photos,photos.size))
+                    }
+                    if(photos.isNotEmpty())TextButton(enabled=!busy,onClick={photos=emptyList();answers=emptyList();clarification="";result=null}){Text(stringResource(R.string.ai_clear_photos))}
+                }
+            }
             if (memoryChecking) Text(stringResource(R.string.memory_searching))
             if (memory.isNotEmpty() && result == null && reused == null && !busy) {
                 Card(Modifier.fillMaxWidth()) {
@@ -179,16 +233,16 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 FilterChip(selected = gpu, enabled = !busy, onClick = { gpu = true }, label = { Text("GPU") })
             }
             }
-            Button(enabled = ready && supported && !busy && !downloading && !memoryChecking && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
+            Button(modifier=Modifier.fillMaxWidth().height(54.dp), enabled = ready && supported && !busy && !downloading && !memoryChecking && (photos.isNotEmpty() || description.isNotBlank()), onClick = {
                 clarification = ""
                 result = null
                 analyze(description)
             }) { Text(stringResource(if (busy && !downloading) R.string.ai_analyzing else R.string.ai_analyze)) }
             if (busy && !downloading) LinearProgressIndicator(Modifier.fillMaxWidth())
             result?.let { analysis ->
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().animateContentSize()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.ai_elapsed, analysis.elapsedMs / 1000.0))
+                        if(advanced) Text(stringResource(R.string.ai_elapsed, analysis.elapsedMs / 1000.0))
                         val meal = analysis.estimated
                         if (meal == null) {
                             Text(stringResource(R.string.ai_invalid_result), color = MaterialTheme.colorScheme.error)
@@ -237,7 +291,7 @@ internal fun LocalAiPanel(showFood: Boolean) {
                             }
                         }
                         var raw by remember(analysis) { mutableStateOf(false) }
-                        TextButton(onClick = { raw = !raw }) { Text(stringResource(R.string.ai_raw)) }
+                        if(advanced || meal==null) TextButton(onClick = { raw = !raw }) { Text(stringResource(R.string.ai_raw)) }
                         if (raw || meal == null) Text(analysis.raw, style = MaterialTheme.typography.bodySmall)
                     }
                 }
