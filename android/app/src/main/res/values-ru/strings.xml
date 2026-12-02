@@ -153,4 +153,6 @@
     <string name="nutr_number">%1$.2f</string>
     <string name="nutr_answer">Ответ на вопрос ИИ</string>
     <string name="nutr_reanalyze">Повторить анализ с уточнением</string>
+    <string name="nutr_confirmed_answers">Подтверждённые уточнения</string>
+    <string name="nutr_clear_answers">Очистить уточнения</string>
 </resources>

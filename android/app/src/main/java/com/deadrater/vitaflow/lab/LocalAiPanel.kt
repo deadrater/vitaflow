@@ -47,14 +47,15 @@ internal fun LocalAiPanel(showFood: Boolean) {
     var description by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<LocalMealModel.Analysis?>(null) }
     var clarification by remember { mutableStateOf("") }
+    var answers by remember { mutableStateOf<List<MealClarification>>(emptyList()) }
     val supported = LocalMealModel.supported()
-    fun analyze(input: String) {
+    fun analyze(input: String, confirmed: List<MealClarification> = answers) {
         if (busy || downloading || !ready || !supported) return
         busy = true
         error = null
         scope.launch {
             try {
-                result = LocalMealModel.analyze(context, photos, input, gpu, russian)
+                result = LocalMealModel.analyze(context, photos, input, gpu, russian, confirmed)
                 clarification = ""
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { error = e.message ?: e.javaClass.simpleName }
@@ -75,6 +76,8 @@ internal fun LocalAiPanel(showFood: Boolean) {
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { selected ->
         if (selected.isNotEmpty()) {
             photos = selected.take(5)
+            answers = emptyList()
+            clarification = ""
             result = null
         }
     }
@@ -114,14 +117,26 @@ internal fun LocalAiPanel(showFood: Boolean) {
             Button(enabled = !busy, onClick = {
                 photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }) { Text(stringResource(R.string.ai_select_photos, photos.size)) }
-            if (photos.isNotEmpty()) TextButton(enabled = !busy, onClick = { photos = emptyList(); result = null }) { Text(stringResource(R.string.ai_clear_photos)) }
+            if (photos.isNotEmpty()) TextButton(enabled = !busy, onClick = { photos = emptyList(); answers = emptyList(); clarification = ""; result = null }) { Text(stringResource(R.string.ai_clear_photos)) }
             OutlinedTextField(
                 value = description,
-                onValueChange = { description = it.take(1500); result = null },
+                onValueChange = { description = it.take(1500); answers = emptyList(); clarification = ""; result = null },
                 label = { Text(stringResource(R.string.ai_meal_description)) },
                 enabled = !busy && !downloading,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (answers.isNotEmpty()) {
+                Text(stringResource(R.string.nutr_confirmed_answers), style = MaterialTheme.typography.titleSmall)
+                answers.forEach { entry ->
+                    Text(entry.question, style = MaterialTheme.typography.bodySmall)
+                    Text(entry.answer, style = MaterialTheme.typography.bodyMedium)
+                }
+                TextButton(enabled = !busy, onClick = {
+                    answers = emptyList()
+                    clarification = ""
+                    result = null
+                }) { Text(stringResource(R.string.nutr_clear_answers)) }
+            }
             Text(stringResource(R.string.ai_output_language), style = MaterialTheme.typography.labelMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = russian, enabled = !busy, onClick = { russian = true; result = null }, label = { Text("Русский") })
@@ -178,9 +193,9 @@ internal fun LocalAiPanel(showFood: Boolean) {
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 Button(enabled = !busy && clarification.isNotBlank(), onClick = {
-                                    val combined = (description.take(700) + "\n" + question.take(200) + "\n" + clarification.take(600)).take(1500)
-                                    description = combined
-                                    analyze(combined)
+                                    val updated = (answers + MealClarification(question, clarification.trim())).takeLast(5)
+                                    answers = updated
+                                    analyze(description, updated)
                                 }) { Text(stringResource(R.string.nutr_reanalyze)) }
                             }
                         }
@@ -189,9 +204,8 @@ internal fun LocalAiPanel(showFood: Boolean) {
                         if (raw || meal == null) Text(analysis.raw, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                analysis.estimated?.let { meal ->
-                    NutritionEditor(meal, enabled = !busy)
-                }
+                // A formatting error must not block manual food entry.
+                NutritionEditor(analysis.estimated, enabled = !busy)
             }
         }
         transfer?.takeIf { it.phase == DownloadPhase.FAILED }?.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

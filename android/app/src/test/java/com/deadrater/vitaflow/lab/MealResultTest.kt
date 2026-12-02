@@ -38,4 +38,22 @@ class MealResultTest {
         assertTrue(mealPrompt("", true).contains("только по-русски"))
         assertTrue(mealPrompt("", false).contains("must be in English"))
     }
+
+    @Test fun repairsExtraQuestionBracketFromDevice() {
+        val raw = """{"schema_version":2,"meal_name":"Суп","portion_min":300,"portion_max":500,"items":[{"name":"Бульон/Жидкость","grams":null,"grams_min":300,"grams_max":500,"method":"Варка","evidence":"Прозрачная жидкость"}],"alternatives":[],"uncertainties":[],"question":"Каков основной ингредиент супа (мясо, картофель или что-то другое)?"]}"""
+        val meal = parseMealEstimate(raw)
+        assertEquals("Суп", meal.name)
+        assertEquals(MassRange(300.0, 500.0), meal.portion)
+        assertTrue(meal.question!!.contains("картофель"))
+    }
+    @Test fun keepsConfirmedAnswersSeparate() {
+        val prompt = mealPrompt("Суп", true, listOf(MealClarification("Каков состав?", "мясо картошка")))
+        assertTrue(prompt.contains("<description>Суп</description>"))
+        assertTrue(prompt.contains("Confirmed user answer: мясо картошка"))
+        assertTrue(prompt.contains("Не задавай повторно"))
+    }
+    @Test fun doesNotRepairUnrelatedMalformedJson() {
+        val raw = """{"schema_version":2,"meal_name":"Суп","items":[}"""
+        assertEquals(raw, repairMealJson(raw))
+    }
 }

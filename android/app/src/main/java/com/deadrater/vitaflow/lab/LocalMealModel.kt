@@ -13,6 +13,8 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
+import com.google.ai.edge.litertlm.ResponseFormat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -118,7 +120,7 @@ internal object LocalMealModel {
 
     data class Analysis(val raw: String, val elapsedMs: Long, val estimated: MealEstimate?)
 
-    suspend fun analyze(context: Context, photos: List<Uri>, description: String, gpu: Boolean, russian: Boolean): Analysis =
+    suspend fun analyze(context: Context, photos: List<Uri>, description: String, gpu: Boolean, russian: Boolean, clarifications: List<MealClarification> = emptyList()): Analysis =
         withContext(Dispatchers.IO) {
             lock.withLock {
                 require(photos.size <= 5 && (photos.isNotEmpty() || description.isNotBlank()))
@@ -126,7 +128,7 @@ internal object LocalMealModel {
                 check(supported()) { "64-bit ARM device required" }
                 val start = SystemClock.elapsedRealtime()
                 val contents = photos.map { Content.ImageBytes(image(context, it)) }.toMutableList<Content>()
-                contents.add(Content.Text(mealPrompt(description, russian)))
+                contents.add(Content.Text(mealPrompt(description, russian, clarifications)))
                 val backend = if (gpu) Backend.GPU() else Backend.CPU()
                 val engine = Engine(EngineConfig(
                     modelPath = file(context).absolutePath,
@@ -138,12 +140,28 @@ internal object LocalMealModel {
                 ))
                 try {
                     engine.initialize()
-                    val raw = engine.createConversation(ConversationConfig(
-                        automaticToolCalling = false,
-                        maxOutputToken = 1024,
-                        thinkingConfig = ThinkingConfig(enableThinking = false)
-                    )).use { conversation ->
-                        conversation.sendMessage(Contents.of(contents)).toString()
+                    fun generate(constrained: Boolean): String =
+                        engine.createConversation(ConversationConfig(
+                            automaticToolCalling = false,
+                            maxOutputToken = 1536,
+                            thinkingConfig = ThinkingConfig(enableThinking = false),
+                            enableResponseFormat = constrained
+                        )).use { conversation ->
+                            conversation.sendMessage(
+                                Contents.of(contents),
+                                responseFormat = if (constrained) ResponseFormat.json(MEAL_JSON_SCHEMA) else null
+                            ).toString()
+                        }
+                    val raw = try {
+                        generate(true)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Some runtime/backend combinations do not support constrained decoding.
+                        // Retry once in a fresh conversation, retaining validation.
+                        android.util.Log.w("VITAFLOW", "Constrained decoding failed: " + e.javaClass.simpleName)
+                        coroutineContext.ensureActive()
+                        generate(false)
                     }
                     Analysis(raw, SystemClock.elapsedRealtime() - start, runCatching { parseMealEstimate(raw) }.getOrNull())
                 } finally {

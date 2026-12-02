@@ -153,4 +153,6 @@
     <string name="nutr_number">%1$.2f</string>
     <string name="nutr_answer">Answer the question</string>
     <string name="nutr_reanalyze">Analyze again with clarification</string>
+    <string name="nutr_confirmed_answers">Confirmed answers</string>
+    <string name="nutr_clear_answers">Clear answers</string>
 </resources>

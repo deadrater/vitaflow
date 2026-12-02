@@ -12,7 +12,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = providers.gradleProperty("labVersionCode").orNull?.toInt() ?: 2
-        versionName = "0.0.4-alpha"
+        versionName = "0.0.4.1-alpha"
     }
 
     val signingPath = System.getenv("LAB_KEYSTORE_PATH")

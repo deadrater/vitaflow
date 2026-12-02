@@ -12,3 +12,8 @@
 ## 0.0.3.2-alpha
 
 Первый полевой тест: GPU, 48,4 с на фото супа; общий класс блюда распознан, но предложена неподтверждённая сливочная добавка, масса не определена, текст на английском при русском интерфейсе. Изменены промпты, язык по ресурсу UI с явным переключателем RU/EN, структурированный диапазон массы порции и компонентов, альтернативы, наблюдаемые признаки и уточняющий вопрос. Модель и её файл не меняются. Результат всё ещё требует подтверждения пользователем; диапазон может быть неизвестен. Улучшение точности и скорости на устройстве ещё не подтверждено.
+
+
+## 0.0.4.1-alpha
+
+Device feedback: 21.5 s CPU; response had a stray closing square bracket after the final question and did not incorporate a user clarification ("мясо картошка"). Use LiteRT-LM ResponseFormat JSON Schema where supported; fall back once to unconstrained generation if runtime throws. Strict parser repairs only the known trailing bracket after a question string, then validates the complete object as before. User answers are now separate factual input, visible in the UI and retained for the same selected meal; not appended as unlabeled text to the description. Invalid AI output no longer prevents manual nutrition entry. Device compatibility with constrained decoding and recognition accuracy still need testing.

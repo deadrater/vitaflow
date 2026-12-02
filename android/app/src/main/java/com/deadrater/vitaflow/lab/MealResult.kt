@@ -1,6 +1,10 @@
 package com.deadrater.vitaflow.lab
 
 import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.Strictness
+import com.google.gson.stream.JsonReader
+import java.io.StringReader
 import com.google.gson.JsonParser
 
 internal data class MassRange(val min: Double, val max: Double)
@@ -33,9 +37,31 @@ private fun JsonObject.range(low: String, high: String): MassRange? {
 private fun JsonObject.strings(key: String, limit: Int): List<String> =
     get(key)?.takeUnless { it.isJsonNull }?.asJsonArray?.take(limit)?.map { it.asString.trim().take(400) } ?: emptyList()
 
+private fun parseStrictObject(text: String): JsonObject {
+    val reader = JsonReader(StringReader(text)).apply { strictness = Strictness.STRICT }
+    val parsed = JsonParser.parseReader(reader)
+    require(reader.peek() == com.google.gson.stream.JsonToken.END_DOCUMENT) { "Unexpected trailing JSON data" }
+    return parsed.asJsonObject
+}
+
+// Repair only a known syntactic defect: a stray closing square bracket after
+// the final question string. Never manufacture missing ingredients or values.
+internal fun repairMealJson(text: String): String {
+    val match = Regex("""("question"\s*:\s*"(?:\\.|[^"\\])*")\s*\]\s*\}\s*$""").find(text)
+        ?: return text
+    return text.substring(0, match.range.first) + match.groupValues[1] + "}"
+}
+
 internal fun parseMealEstimate(raw: String): MealEstimate {
     val cleaned = raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
-    val json = JsonParser.parseString(cleaned).asJsonObject
+    require(cleaned.length <= 64000) { "Response too long" }
+    val json = try {
+        parseStrictObject(cleaned)
+    } catch (e: JsonParseException) {
+        val repaired = repairMealJson(cleaned)
+        if (repaired == cleaned) throw e
+        parseStrictObject(repaired)
+    }
     val version = json.get("schema_version").asInt
     require(version == 1 || version == 2) { "Unsupported schema" }
     val name = json.get("meal_name").asString.trim()
