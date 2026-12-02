@@ -5,3 +5,8 @@ Bundled USDA National Nutrient Database for Standard Reference, Release 28, abbr
 User confirms each food and grams; AI range midpoint is prefilled but explicitly marked estimated. No automatic fuzzy match is applied. Nutrient total = per-100-g value × grams / 100, summed across confirmed rows. Missing product, grams or nutrient yields partial coverage; dash means no known amount, asterisk means some rows unknown. This is a food composition estimate, not laboratory analysis. Raw and cooked entries must be chosen appropriately; do not enter a composite dish plus its components twice.
 
 The Food screen supports responding to a clarification and reanalysis with the original photos and appended user text. Standalone Nutrition Explorer supports manual calculation without model. No persistent diary yet. Hardware inference speed and output quality remain unverified after this change.
+
+
+## Smart Nutrition 0.0.5-alpha
+
+Default food result uses curated verified SR28 IDs for common foods, exact matches for other foods, explicit choices for generic broth/meat, and manual search for unsupported foods. No automatic fuzzy substitution. Babyfood is penalized in general search. Serving mass uses AI range midpoint, sum of all known component weights, or a clearly marked 350 g soup fallback; otherwise unknown. Component weights are normalized to the serving; unknown weights use heuristic relative shares (not measured). +10% calorie reserve enabled by default, stored as a preference, can be disabled; base energy and macros remain separate. Partial totals explicitly marked. Manual editor can start from the smart result. Visual cards, meal history, memory and calibration against weighed meals remain planned. No new model download. Test on physical device required.

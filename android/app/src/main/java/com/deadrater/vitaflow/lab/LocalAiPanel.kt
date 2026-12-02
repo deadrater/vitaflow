@@ -205,7 +205,9 @@ internal fun LocalAiPanel(showFood: Boolean) {
                     }
                 }
                 // A formatting error must not block manual food entry.
-                NutritionEditor(analysis.estimated, enabled = !busy)
+                val estimated = analysis.estimated
+                if (estimated != null && estimated.items.isNotEmpty()) SmartNutritionPanel(estimated, enabled = !busy)
+                else NutritionEditor(estimated, enabled = !busy)
             }
         }
         transfer?.takeIf { it.phase == DownloadPhase.FAILED }?.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

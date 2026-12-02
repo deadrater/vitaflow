@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 private data class DraftFood(val key: Int, val query: String, val grams: String, val selected: FoodEntry? = null, val estimated: Boolean = false)
 
 @Composable
-internal fun NutritionEditor(meal: MealEstimate? = null, enabled: Boolean = true) {
+internal fun NutritionEditor(meal: MealEstimate? = null, enabled: Boolean = true, initial: List<WeighedFood>? = null) {
     val context = LocalContext.current
     val ru = stringResource(R.string.ai_output_locale) == "ru"
     var catalog by remember { mutableStateOf<List<FoodEntry>?>(null) }
@@ -37,16 +37,17 @@ internal fun NutritionEditor(meal: MealEstimate? = null, enabled: Boolean = true
         catch (e: CancellationException) { throw e }
         catch (e: Exception) { loadError = e.message ?: e.javaClass.simpleName }
     }
-    val rows = remember(meal) {
+    val rows = remember(meal, initial) {
         mutableStateListOf<DraftFood>().apply {
             meal?.items?.forEachIndexed { index, item ->
-                val estimate = item.grams ?: item.range?.let { (it.min + it.max) / 2.0 }
-                add(DraftFood(index, item.name, estimate?.let { String.format(java.util.Locale.US, "%.1f", it) }.orEmpty(), estimated = estimate != null))
+                val seed = initial?.getOrNull(index)
+                val estimate = if (initial != null) seed?.grams else item.grams ?: item.range?.let { (it.min + it.max) / 2.0 }
+                add(DraftFood(index, seed?.food?.display(ru) ?: item.name, estimate?.let { String.format(java.util.Locale.US, "%.1f", it) }.orEmpty(), selected = seed?.food, estimated = estimate != null))
             }
             if (isEmpty()) add(DraftFood(0, "", ""))
         }
     }
-    var nextKey by remember(meal) { mutableIntStateOf(rows.size) }
+    var nextKey by remember(meal, initial) { mutableIntStateOf(rows.size) }
     val totals = remember(rows.toList()) { calculateNutrition(rows.map { WeighedFood(it.selected, parseGrams(it.grams)) }) }
     val confirmed = rows.count { it.selected != null && parseGrams(it.grams) != null }
     var showMicros by remember { mutableStateOf(false) }
@@ -132,7 +133,7 @@ internal fun NutritionEditor(meal: MealEstimate? = null, enabled: Boolean = true
 }
 
 @Composable
-private fun NutrientLine(nutrient: Nutrient, total: NutrientTotal) {
+internal fun NutrientLine(nutrient: Nutrient, total: NutrientTotal) {
     val value = total.amount
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(nutrient.label), modifier = Modifier.weight(1f))

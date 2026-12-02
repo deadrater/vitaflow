@@ -155,4 +155,18 @@
     <string name="nutr_reanalyze">Analyze again with clarification</string>
     <string name="nutr_confirmed_answers">Confirmed answers</string>
     <string name="nutr_clear_answers">Clear answers</string>
+    <string name="smart_title">Automatic nutrition estimate</string>
+    <string name="smart_estimate_note">Food matches and weights are approximate. No individual weighing is required. Review the result.</string>
+    <string name="smart_typical_portion">Assumed typical soup serving: 350 g (not measured).</string>
+    <string name="smart_adjust_portion">Adjust total serving weight</string>
+    <string name="smart_shares">Component weights were distributed to fit the serving; proportions are approximate.</string>
+    <string name="smart_unresolved">Food not confirmed</string>
+    <string name="smart_other">Other food / search</string>
+    <string name="smart_unknown">Unknown / leave unresolved</string>
+    <string name="smart_kcal">≈ %1$.0f kcal</string>
+    <string name="smart_base_kcal">Base estimate: %1$.0f kcal</string>
+    <string name="smart_reserve">Calorie reserve +10%</string>
+    <string name="smart_reserve_note">A configurable allowance, not a measured error or guaranteed upper bound. Macros and mass are unchanged.</string>
+    <string name="smart_manual">Advanced: manual calculation</string>
+    <string name="smart_close_manual">Hide manual calculation</string>
 </resources>

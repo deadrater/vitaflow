@@ -155,4 +155,18 @@
     <string name="nutr_reanalyze">Повторить анализ с уточнением</string>
     <string name="nutr_confirmed_answers">Подтверждённые уточнения</string>
     <string name="nutr_clear_answers">Очистить уточнения</string>
+    <string name="smart_title">Автоматический расчёт питания</string>
+    <string name="smart_estimate_note">Продукты и массы оценочные. Взвешивать каждый ингредиент не обязательно. Проверьте результат.</string>
+    <string name="smart_typical_portion">Принята типичная порция супа: 350 г (не измерено).</string>
+    <string name="smart_adjust_portion">Уточнить общую массу порции</string>
+    <string name="smart_shares">Массы компонентов распределены по общей порции; пропорции приблизительны.</string>
+    <string name="smart_unresolved">Продукт не подтверждён</string>
+    <string name="smart_other">Другой продукт / поиск</string>
+    <string name="smart_unknown">Не знаю / оставить неизвестным</string>
+    <string name="smart_kcal">≈ %1$.0f ккал</string>
+    <string name="smart_base_kcal">Без запаса: %1$.0f ккал</string>
+    <string name="smart_reserve">Запас калорий +10%</string>
+    <string name="smart_reserve_note">Настраиваемая надбавка, а не измеренная погрешность или гарантированная верхняя граница. Масса и БЖУ не меняются.</string>
+    <string name="smart_manual">Дополнительно: ручной расчёт</string>
+    <string name="smart_close_manual">Скрыть ручной расчёт</string>
 </resources>

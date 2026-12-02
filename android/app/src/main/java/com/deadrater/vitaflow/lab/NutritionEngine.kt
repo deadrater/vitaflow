@@ -99,12 +99,14 @@ internal object NutritionCatalog {
             val en = norm(food.english)
             val exact = food.id == q || ru == q || en == q
             val direct = ru.contains(q) || en.contains(q)
+            val baby = en.contains("babyfood") || en.contains("infant formula")
+            val wantsBaby = q.contains("baby") || q.contains("infant") || q.contains("детск")
             val matched = words.count { word ->
                 ru.contains(word) || en.contains(word) ||
                     synonyms.any { (stem, terms) -> word.startsWith(stem) && terms.any { en.contains(it) } }
             }
             if (!exact && !direct && matched == 0) null
-            else food to ((if (exact) 100 else if (direct) 40 else 0) + matched * 10 + if (ru.isNotBlank()) 3 else 0)
+            else food to ((if (exact) 100 else if (direct) 40 else 0) + matched * 10 + (if (ru.isNotBlank()) 3 else 0) - (if (baby && !wantsBaby) 100 else 0))
         }.sortedWith(compareByDescending<Pair<FoodEntry, Int>> { it.second }.thenBy { it.first.id })
             .take(limit).map { it.first }
     }
