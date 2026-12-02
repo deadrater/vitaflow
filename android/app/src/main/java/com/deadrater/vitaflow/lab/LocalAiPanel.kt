@@ -107,7 +107,7 @@ internal fun LocalAiPanel(showFood: Boolean) {
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it.take(1500); result = null },
-                label = { Text(stringResource(R.string.ai_description)) },
+                label = { Text(stringResource(R.string.ai_meal_description)) },
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth()
             )

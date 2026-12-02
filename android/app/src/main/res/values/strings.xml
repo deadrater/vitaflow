@@ -79,7 +79,7 @@
     <string name="ai_food_note">Choose 1–5 angles of the same serving or enter a text description. Mass estimates are approximate; nutrients will be calculated using a database in a later build.</string>
     <string name="ai_select_photos">Select photos (%1$d/5)</string>
     <string name="ai_clear_photos">Clear photos</string>
-    <string name="ai_description">Meal description (optional with photos)</string>
+    <string name="ai_meal_description">Meal description (optional with photos)</string>
     <string name="ai_analyzing">Analyzing locally…</string>
     <string name="ai_analyze">Analyze meal</string>
     <string name="ai_elapsed">Total processing: %1$.1f s</string>

@@ -79,7 +79,7 @@
     <string name="ai_food_note">Выберите 1–5 ракурсов одной порции или опишите блюдо текстом. Масса приблизительная; нутриенты будут рассчитаны по базе продуктов в следующей версии.</string>
     <string name="ai_select_photos">Выбрать фотографии (%1$d/5)</string>
     <string name="ai_clear_photos">Очистить фотографии</string>
-    <string name="ai_description">Описание блюда (необязательно с фото)</string>
+    <string name="ai_meal_description">Описание блюда (необязательно с фото)</string>
     <string name="ai_analyzing">Локальный анализ…</string>
     <string name="ai_analyze">Распознать блюдо</string>
     <string name="ai_elapsed">Общее время обработки: %1$.1f с</string>
