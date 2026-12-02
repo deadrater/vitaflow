@@ -86,7 +86,7 @@ private fun verifyApk(context: Context, file: File, update: LabUpdate) {
 private suspend fun downloadUpdate(context: Context, update: LabUpdate): File = withContext(Dispatchers.IO) {
     val directory = File(context.cacheDir, "updates").apply { mkdirs() }
     val file = File(directory, "update.apk")
-    val temp = File(directory, "update.part")
+    val temp = File(directory, "update.tmp.apk")
     file.delete()
     temp.delete()
     val digest = MessageDigest.getInstance("SHA-256")

@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "com.deadrater.vitaflow.lab"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.deadrater.vitaflow.lab"

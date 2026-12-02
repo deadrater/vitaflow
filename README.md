@@ -88,7 +88,7 @@ Android-каркас находится в `android/`. Остальные кат
 
 ## Сборка VITAFLOW LAB
 
-Требования: JDK 17, Android SDK Platform 35, Build Tools 35.0.0. Минимальный Android — 10 (API 29), пока предварительно.
+Требования: JDK 17, Android SDK Platform 36, Build Tools 35.0.0. Минимальный Android — 10 (API 29), пока предварительно.
 
 ```bash
 cd android
