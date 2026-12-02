@@ -26,7 +26,7 @@ internal fun ChoiceTiles(options:List<VisualChoice>,selected:Set<String> = empty
                     val active=option.id in selected
                     Card(onClick={onSelect(option.id)},enabled=enabled,modifier=Modifier.weight(1f),
                         shape=RoundedCornerShape(18.dp),
-                        colors=CardDefaults.cardColors(containerColor=if(active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh),
+                        colors=CardDefaults.cardColors(containerColor=if(active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer),
                         border=androidx.compose.foundation.BorderStroke(1.dp,if(active)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)){
                         Column(Modifier.fillMaxWidth().heightIn(min=94.dp).padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
                             if(option.icon in setOf("🍲","🍝","🍜","🥣","🍚","🍛","🥗","🥕","🥩","🥓","🍗","🐟","🍳","🥚","🥟","🥔","🍔","🍕","🍰","🥐","🍞","🍎","🍌","☕","🍵","🥛","🍽️")) FoodArtwork(option.icon,Modifier.size(68.dp)) else Text(option.icon,style=MaterialTheme.typography.headlineMedium)
@@ -51,8 +51,20 @@ internal fun PortionPicker(value:String,base:Double?,enabled:Boolean=true,onChan
     var custom by remember{mutableStateOf(false)}
     val amounts=portionChoices(base)
     val titles=listOf(R.string.choice_small,R.string.choice_regular,R.string.choice_large)
-    ChoiceTiles(amounts.mapIndexed{i,g->VisualChoice(g.toString(),stringResource(titles[i]),listOf("◔","◑","●")[i],stringResource(R.string.choice_grams,g))}.distinctBy{it.id},
-        selected=setOf(value),enabled=enabled){onChange(it);custom=false}
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        amounts.forEachIndexed{i,g->
+            val active=parseGrams(value)?.let{kotlin.math.abs(it-g)<0.51}==true
+            Card(onClick={onChange(g.toString());custom=false},enabled=enabled,modifier=Modifier.weight(1f),shape=RoundedCornerShape(16.dp),
+                border=androidx.compose.foundation.BorderStroke(1.dp,if(active)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                colors=CardDefaults.cardColors(containerColor=if(active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)){
+                Column(Modifier.fillMaxWidth().padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Box(Modifier.height(62.dp),contentAlignment=Alignment.Center){FoodArtwork("🍲",Modifier.size(listOf(39.dp,51.dp,62.dp)[i]))}
+                    Text(stringResource(titles[i]),style=MaterialTheme.typography.labelMedium,textAlign=TextAlign.Center,maxLines=2)
+                    Text(stringResource(R.string.choice_grams,g),style=MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
     TextButton(enabled=enabled,onClick={custom=!custom}){Text(stringResource(R.string.choice_exact_weight))}
     AnimatedVisibility(custom){
         OutlinedTextField(value,{onChange(it.take(12))},label={Text(stringResource(R.string.nutr_weight))},

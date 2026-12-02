@@ -3,6 +3,12 @@ package com.deadrater.vitaflow.lab
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -59,37 +65,50 @@ internal fun HealthOverview(){
     }
     val launcher=rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()){refresh()}
     LaunchedEffect(client){refresh()}
-    Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
-        Text(stringResource(R.string.flow_activity),style=MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.flow_health_today),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Column(Modifier.weight(1f)){
+                Text(stringResource(R.string.flow_activity),style=MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.nav_today),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick={refresh()},enabled=!busy&&available){Text(stringResource(R.string.refresh))}
+        }
         if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-        Card(Modifier.fillMaxWidth()){
-            Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                Text(stringResource(R.string.metric_steps),style=MaterialTheme.typography.titleMedium)
-                Text(steps?.toString()?:"—",style=MaterialTheme.typography.displayMedium,color=MaterialTheme.colorScheme.primary)
-                Text(stringResource(R.string.flow_health_steps),style=MaterialTheme.typography.labelMedium)
+        Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primaryContainer),shape=RoundedCornerShape(24.dp)){
+            Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    FlowIcon("activity",Modifier.size(30.dp),MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp));Text(stringResource(R.string.metric_steps),style=MaterialTheme.typography.titleMedium)
+                }
+                val animated by animateFloatAsState(steps?.toFloat()?:0f,tween(700),label="steps")
+                Text(if(steps==null)"—" else animated.toLong().toString(),style=MaterialTheme.typography.displayMedium,color=MaterialTheme.colorScheme.onPrimaryContainer)
+                Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                    Text(distance?.let{stringResource(R.string.flow_km,it)}?:"—",style=MaterialTheme.typography.titleMedium)
+                    Text(active?.let{stringResource(R.string.smart_kcal,it)}?:"—",style=MaterialTheme.typography.titleMedium)
+                }
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
-            HealthTile(stringResource(R.string.metric_distance),distance?.let{stringResource(R.string.flow_km,it)}?:"—",Modifier.weight(1f))
-            HealthTile(stringResource(R.string.metric_active),active?.let{stringResource(R.string.smart_kcal,it)}?:"—",Modifier.weight(1f))
+            HealthTile(stringResource(R.string.metric_sleep),sleep?.let{stringResource(R.string.flow_hours,it)}?:"—",Modifier.weight(1f),"moon",Color(0xFFBBA6F5))
+            HealthTile(stringResource(R.string.metric_heart),pulse?.let{stringResource(R.string.flow_bpm,it)}?:"—",Modifier.weight(1f),"health",Color(0xFFFF9E98))
         }
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
-            HealthTile(stringResource(R.string.metric_sleep),sleep?.let{stringResource(R.string.flow_hours,it)}?:"—",Modifier.weight(1f))
-            HealthTile(stringResource(R.string.metric_heart),pulse?.let{stringResource(R.string.flow_bpm,it)}?:"—",Modifier.weight(1f))
+            HealthTile(stringResource(R.string.metric_distance),distance?.let{stringResource(R.string.flow_km,it)}?:"—",Modifier.weight(1f),"activity",Color(0xFF83E6B3))
+            HealthTile(stringResource(R.string.metric_active),active?.let{stringResource(R.string.smart_kcal,it)}?:"—",Modifier.weight(1f),"flame",Color(0xFFFFC371))
         }
+        Text(stringResource(R.string.flow_health_today),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         error?.let{Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)}
         if(!available)Text(stringResource(R.string.health_unavailable))
         else if(!granted.containsAll(permissions))Button(onClick={runCatching{launcher.launch(permissions)}},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.health_permissions))}
-        TextButton(onClick={refresh()},enabled=!busy&&available){Text(stringResource(R.string.refresh))}
         TextButton(onClick={runCatching{context.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))}}){Text(stringResource(R.string.health_settings))}
     }
 }
 
 @Composable
-private fun HealthTile(title:String,value:String,modifier:Modifier){
-    Card(modifier){
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+private fun HealthTile(title:String,value:String,modifier:Modifier,icon:String,accent:Color){
+    Card(modifier,shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
+        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Box(Modifier.size(38.dp).background(accent.copy(alpha=.14f),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){FlowIcon(icon,Modifier.size(23.dp),accent)}
             Text(title,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value,style=MaterialTheme.typography.headlineSmall)
         }

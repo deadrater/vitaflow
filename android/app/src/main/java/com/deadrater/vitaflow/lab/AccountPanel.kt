@@ -152,16 +152,24 @@ internal fun AccountSettings(account:AccessAccount){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var adminOpen by remember{mutableStateOf(false)}
-    Card(Modifier.fillMaxWidth()){
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(stringResource(R.string.auth_account),style=MaterialTheme.typography.titleLarge)
-            Text(account.email)
-            Text(stringResource(R.string.auth_local_note),style=MaterialTheme.typography.bodySmall)
-            if(account.admin)Button(onClick={adminOpen=!adminOpen},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.auth_admin))}
+    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer),shape=RoundedCornerShape(24.dp)){
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                Box(Modifier.size(54.dp).background(MaterialTheme.colorScheme.primaryContainer,CircleShape),contentAlignment=Alignment.Center){
+                    FlowIcon("person",Modifier.size(28.dp),MaterialTheme.colorScheme.primary)
+                }
+                Column(Modifier.weight(1f)){
+                    Text(stringResource(R.string.auth_account),style=MaterialTheme.typography.titleMedium)
+                    Text(account.email,style=MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.auth_approved),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+                }
+            }
+            if(account.admin)FlowSetting(stringResource(R.string.auth_admin),stringResource(R.string.studio_admin_note)){adminOpen=!adminOpen}
             TextButton(onClick={scope.launch{signOut(context)}}){Text(stringResource(R.string.auth_logout))}
         }
     }
-    if(account.admin&&adminOpen)AdminUsers()
+
+    if(account.admin)AnimatedVisibility(adminOpen){Column(verticalArrangement=Arrangement.spacedBy(8.dp)){AdminUsers()}}
 }
 
 @Composable
@@ -184,13 +192,20 @@ private fun AdminUsers(){
     }
     LaunchedEffect(Unit){refresh()}
     Text(stringResource(R.string.auth_admin),style=MaterialTheme.typography.titleLarge)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        listOf("pending" to R.string.studio_pending_short,"approved" to R.string.studio_approved_short,"revoked" to R.string.studio_revoked_short).forEach{(status,label)->
+            Card(Modifier.weight(1f),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
+                Column(Modifier.padding(10.dp)){Text(accounts.count{it.status==status}.toString(),style=MaterialTheme.typography.headlineSmall);Text(stringResource(label),style=MaterialTheme.typography.labelSmall)}
+            }
+        }
+    }
     TextButton(enabled=!busy,onClick={refresh()}){Text(stringResource(R.string.refresh))}
     if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
     error?.let{Text(it,color=MaterialTheme.colorScheme.error)}
     if(!busy&&accounts.isEmpty())Text(stringResource(R.string.auth_no_requests))
     accounts.sortedWith(compareBy<AccessAccount>{when(it.status){"pending"->0;"approved"->1;else->2}}.thenBy{it.email}).forEach{a->
         key(a.userId){
-            Card(Modifier.fillMaxWidth()){
+            Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     Text(a.email,style=MaterialTheme.typography.titleMedium)
                     Text(stringResource(when{a.admin->R.string.auth_admin;a.status=="approved"->R.string.auth_approved;a.status=="revoked"->R.string.auth_revoked;else->R.string.auth_pending}))

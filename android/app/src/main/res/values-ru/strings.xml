@@ -286,4 +286,8 @@
     <string name="studio_portion">Размер порции</string>
     <string name="studio_estimate">Примерная калорийность</string>
     <string name="studio_new_photo">Новое фото</string>
+    <string name="studio_admin_note">Заявки и доступ</string>
+    <string name="studio_pending_short">Заявки</string>
+    <string name="studio_approved_short">Допущены</string>
+    <string name="studio_revoked_short">Закрыт доступ</string>
 </resources>
