@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +31,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @Composable
-internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signatures: List<VisualSignature> = emptyList()) {
+internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signatures: List<VisualSignature> = emptyList(), onSaved: () -> Unit = {}) {
     val context = LocalContext.current
     val ru = stringResource(R.string.ai_output_locale) == "ru"
     var catalog by remember { mutableStateOf<List<FoodEntry>?>(null) }
@@ -51,6 +56,7 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
     var reserve by remember { mutableStateOf(prefs.getBoolean("reserve", true)) }
     var portionText by remember(current) { mutableStateOf(current.portion?.let { String.format(Locale.US,"%.0f",it) }.orEmpty()) }
     var editingPortion by remember(current) { mutableStateOf(false) }
+    var step by remember(current){mutableIntStateOf(0)}
     var manual by remember(current) { mutableStateOf(false) }
     var micros by remember { mutableStateOf(false) }
     var technical by remember(current) { mutableStateOf(false) }
@@ -71,12 +77,9 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
     val fullyCalculated = energy.complete && current.rows.isNotEmpty()
     Card(Modifier.fillMaxWidth().animateContentSize(),colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.smart_title), style = MaterialTheme.typography.titleLarge)
-            if (technical) Text(stringResource(R.string.smart_estimate_note), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.ai_portion) + ": " + (portion?.let { stringResource(R.string.ai_grams, it) } ?: stringResource(R.string.ai_unknown_mass)))
-            if (current.assumedPortion) Text(stringResource(R.string.smart_assumed_mass, current.portion ?: 0.0), style = MaterialTheme.typography.bodySmall)
-            TextButton(enabled = enabled, onClick = { editingPortion = !editingPortion }) { Text(stringResource(R.string.smart_adjust_portion)) }
-            if (editingPortion || portion == null) PortionPicker(portionText,current.portion,enabled){portionText=it}
+            LinearProgressIndicator(progress={ (step+1)/3f },modifier=Modifier.fillMaxWidth())
+            Text(stringResource(listOf(R.string.studio_step_ingredients,R.string.studio_portion,R.string.studio_step_result)[step]),style=MaterialTheme.typography.titleLarge)
+            if(step==0){
             if (technical && current.inferredShares) Text(stringResource(R.string.smart_shares), style = MaterialTheme.typography.bodySmall)
             current.rows.forEachIndexed { index, row ->
                 val selectedId = selected[index]
@@ -115,6 +118,18 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
                     TextButton(enabled = enabled, onClick = { selected[index] = null; choosing = false }) { Text(stringResource(R.string.smart_unknown)) }
                 }
             }
+            Button(onClick={step=1},enabled=enabled,modifier=Modifier.fillMaxWidth().height(52.dp)){Text(stringResource(R.string.studio_next))}
+            }
+            if(step==1){
+                Text(stringResource(R.string.ai_portion)+": "+(portion?.let{stringResource(R.string.ai_grams,it)}?:stringResource(R.string.ai_unknown_mass)))
+                if(current.assumedPortion)Text(stringResource(R.string.smart_assumed_mass,current.portion?:0.0),style=MaterialTheme.typography.bodySmall)
+                PortionPicker(portionText,current.portion,enabled){portionText=it}
+                Button(onClick={step=2},enabled=enabled&&portion!=null,modifier=Modifier.fillMaxWidth().height(52.dp)){Text(stringResource(R.string.studio_calculate))}
+                TextButton(onClick={step=0}){Text(stringResource(R.string.back))}
+            }
+            if(step==2){
+            Text(meal.name,style=MaterialTheme.typography.titleMedium)
+            Text(portion?.let{stringResource(R.string.ai_grams,it)}?:stringResource(R.string.ai_unknown_mass))
             if (!fullyCalculated) Text(stringResource(R.string.nutr_partial), color = MaterialTheme.colorScheme.error)
             val base = energy.amount
             val adjusted = budgetCalories(base, reserve)
@@ -132,8 +147,10 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
             if (!manual && energy.amount != null) DiarySaveButton(meal.name, weighed, current.rows.mapIndexed { i, row ->
                 val picked = row.match.choices.firstOrNull { it.id == selected[i] }
                 picked?.let { if (ru) it.ru else it.en } ?: weighed[i].food?.display(ru) ?: row.ingredient.name
-            }, reserve, true, portion, enabled, signatures)
+            }, reserve, true, portion, enabled, signatures, onSaved)
             if(energy.amount==null) Text(stringResource(R.string.smart_need_estimate),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick={step=1;manual=false}){Text(stringResource(R.string.back))}
+            }
             TextButton(onClick = { manual = !manual }) { Text(stringResource(if (manual) R.string.smart_close_manual else R.string.smart_manual)) }
         }
     }

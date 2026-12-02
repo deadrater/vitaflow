@@ -290,4 +290,8 @@
     <string name="studio_pending_short">Заявки</string>
     <string name="studio_approved_short">Допущены</string>
     <string name="studio_revoked_short">Закрыт доступ</string>
+    <string name="studio_step_ingredients">Уточним состав</string>
+    <string name="studio_step_result">Результат</string>
+    <string name="studio_next">Далее</string>
+    <string name="studio_calculate">Рассчитать</string>
 </resources>

@@ -290,4 +290,8 @@
     <string name="studio_pending_short">Pending</string>
     <string name="studio_approved_short">Approved</string>
     <string name="studio_revoked_short">Revoked</string>
+    <string name="studio_step_ingredients">Check ingredients</string>
+    <string name="studio_step_result">Result</string>
+    <string name="studio_next">Next</string>
+    <string name="studio_calculate">Calculate</string>
 </resources>

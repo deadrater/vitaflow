@@ -48,12 +48,12 @@ internal fun FoodStudio(onDone:()->Unit){
     AnimatedContent(stage,transitionSpec={(fadeIn(tween(220))+slideInHorizontally(tween(280)){it/8}) togetherWith fadeOut(tween(120))},label="food stage"){target->
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
             when(target){
-                "photo"->{TextButton(onClick={back()}){Text(stringResource(R.string.back))};LocalAiPanel(showFood=true,studioMode=true)}
+                "photo"->{TextButton(onClick={back()}){Text(stringResource(R.string.back))};LocalAiPanel(showFood=true,studioMode=true,onSaved={stage="catalog";selectedId=null;onDone()})}
                 "custom"->{TextButton(onClick={back()}){Text(stringResource(R.string.back))};NutritionEditor()}
                 "detail"->{
                     TextButton(onClick={back()}){Text(stringResource(R.string.back))}
                     val food=byId[selectedId]
-                    if(food!=null)key(food.id){FoodDetail(food,ru,onDone)}
+                    if(food!=null)key(food.id){FoodDetail(food,ru){stage="catalog";selectedId=null;onDone()}}
                     else Text(error?:stringResource(R.string.nutr_loading))
                 }
                 else->{

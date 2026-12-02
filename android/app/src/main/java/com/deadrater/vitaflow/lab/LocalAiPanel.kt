@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
-internal fun LocalAiPanel(showFood: Boolean, studioMode: Boolean = false) {
+internal fun LocalAiPanel(showFood: Boolean, studioMode: Boolean = false, onSaved: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var ready by remember { mutableStateOf(LocalMealModel.ready(context)) }
@@ -315,7 +315,7 @@ internal fun LocalAiPanel(showFood: Boolean, studioMode: Boolean = false) {
                 }
                 // A formatting error must not block manual food entry.
                 val estimated = analysis.estimated
-                if (estimated != null && estimated.items.isNotEmpty()) key(analysis) { SmartNutritionPanel(estimated, enabled = !busy, signatures = signatures) }
+                if (estimated != null && estimated.items.isNotEmpty()) key(analysis) { SmartNutritionPanel(estimated, enabled = !busy, signatures = signatures, onSaved=onSaved) }
                 else NutritionEditor(estimated, enabled = !busy)
             }
             }
