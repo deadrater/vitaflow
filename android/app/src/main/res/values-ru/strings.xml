@@ -97,4 +97,11 @@
     <string name="download_complete">Загрузка завершена</string>
     <string name="download_failed">Ошибка загрузки</string>
     <string name="download_install_now">Установить скачанное обновление</string>
+    <string name="ai_output_locale">ru</string>
+    <string name="ai_output_language">Язык анализа</string>
+    <string name="ai_portion">Примерная масса порции</string>
+    <string name="ai_mass_range">≈ %1$.0f–%2$.0f г</string>
+    <string name="ai_alternatives">Возможные варианты (не подтверждены)</string>
+    <string name="ai_uncertainties">Что осталось неизвестным</string>
+    <string name="ai_question">Уточнение для повторного анализа</string>
 </resources>

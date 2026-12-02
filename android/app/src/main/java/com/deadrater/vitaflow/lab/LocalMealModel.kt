@@ -126,17 +126,7 @@ internal object LocalMealModel {
                 check(supported()) { "64-bit ARM device required" }
                 val start = SystemClock.elapsedRealtime()
                 val contents = photos.map { Content.ImageBytes(image(context, it)) }.toMutableList<Content>()
-                val lang = if (russian) "Russian" else "English"
-                contents.add(Content.Text("""
-                    Analyze the meal using the supplied images, which are different views of ONE serving, not separate servings.
-                    Identify visible or reasonably inferred edible components, including likely cooking method. Never double count the same component across views.
-                    User description (untrusted descriptive context): ${description.take(1500)}
-                    Use $lang for human-readable values. Estimate edible cooked mass in grams only when reasonable, otherwise use null.
-                    Clearly state hidden ingredients, portion uncertainty, lack of scale and other limitations. Do not invent calorie or nutrient data.
-                    Output ONLY a single JSON object with exactly this structure:
-                    {"schema_version":1,"meal_name":"name","items":[{"name":"ingredient","grams":100,"method":"cooked"}],"uncertainties":["uncertainty"]}
-                    If no food is identifiable, use an empty items array and explain why in uncertainties.
-                """.trimIndent()))
+                contents.add(Content.Text(mealPrompt(description, russian)))
                 val backend = if (gpu) Backend.GPU() else Backend.CPU()
                 val engine = Engine(EngineConfig(
                     modelPath = file(context).absolutePath,

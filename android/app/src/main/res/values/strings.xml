@@ -97,4 +97,11 @@
     <string name="download_complete">Download complete</string>
     <string name="download_failed">Download failed</string>
     <string name="download_install_now">Install downloaded update</string>
+    <string name="ai_output_locale">en</string>
+    <string name="ai_output_language">Analysis language</string>
+    <string name="ai_portion">Estimated serving mass</string>
+    <string name="ai_mass_range">≈ %1$.0f–%2$.0f g</string>
+    <string name="ai_alternatives">Possible alternatives (unconfirmed)</string>
+    <string name="ai_uncertainties">What is uncertain</string>
+    <string name="ai_question">Clarification for the next analysis</string>
 </resources>

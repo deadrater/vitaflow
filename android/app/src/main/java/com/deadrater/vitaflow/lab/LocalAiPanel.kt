@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.util.Locale
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 internal fun LocalAiPanel(showFood: Boolean) {
@@ -41,6 +41,8 @@ internal fun LocalAiPanel(showFood: Boolean) {
     LaunchedEffect(transfer?.phase) { ready = LocalMealModel.ready(context) }
     var error by remember { mutableStateOf<String?>(null) }
     var gpu by remember { mutableStateOf(false) }
+    val defaultRussian = stringResource(R.string.ai_output_locale) == "ru"
+    var russian by rememberSaveable(defaultRussian) { mutableStateOf(defaultRussian) }
     var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var description by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<LocalMealModel.Analysis?>(null) }
@@ -105,6 +107,11 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 enabled = !busy && !downloading,
                 modifier = Modifier.fillMaxWidth()
             )
+            Text(stringResource(R.string.ai_output_language), style = MaterialTheme.typography.labelMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = russian, enabled = !busy, onClick = { russian = true; result = null }, label = { Text("Русский") })
+                FilterChip(selected = !russian, enabled = !busy, onClick = { russian = false; result = null }, label = { Text("English") })
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !gpu, enabled = !busy, onClick = { gpu = false }, label = { Text("CPU") })
                 FilterChip(selected = gpu, enabled = !busy, onClick = { gpu = true }, label = { Text("GPU") })
@@ -115,7 +122,7 @@ internal fun LocalAiPanel(showFood: Boolean) {
                 result = null
                 scope.launch {
                     try {
-                        result = LocalMealModel.analyze(context, photos, description, gpu, Locale.getDefault().language == "ru")
+                        result = LocalMealModel.analyze(context, photos, description, gpu, russian)
                     } catch (e: CancellationException) { throw e }
                     catch (e: Exception) { error = e.message ?: e.javaClass.simpleName }
                     catch (e: LinkageError) { error = e.toString() }
@@ -132,11 +139,31 @@ internal fun LocalAiPanel(showFood: Boolean) {
                             Text(stringResource(R.string.ai_invalid_result), color = MaterialTheme.colorScheme.error)
                         } else {
                             Text(meal.name, style = MaterialTheme.typography.titleLarge)
+                            val portion = meal.portion
+                            Text(stringResource(R.string.ai_portion) + ": " + if (portion != null) stringResource(R.string.ai_mass_range, portion.min, portion.max) else stringResource(R.string.ai_unknown_mass))
                             meal.items.forEach { item ->
                                 Text(item.name, style = MaterialTheme.typography.titleMedium)
-                                Text(item.method + " · " + (item.grams?.let { stringResource(R.string.ai_grams, it) } ?: stringResource(R.string.ai_unknown_mass)))
+                                val range = item.range
+                                val mass = when {
+                                    range != null -> stringResource(R.string.ai_mass_range, range.min, range.max)
+                                    item.grams != null -> stringResource(R.string.ai_grams, item.grams)
+                                    else -> stringResource(R.string.ai_unknown_mass)
+                                }
+                                Text(item.method + " · " + mass)
+                                item.evidence?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                             }
-                            if (meal.uncertainties.isNotEmpty()) Text(meal.uncertainties.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
+                            if (meal.alternatives.isNotEmpty()) {
+                                Text(stringResource(R.string.ai_alternatives), style = MaterialTheme.typography.titleSmall)
+                                Text(meal.alternatives.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (meal.uncertainties.isNotEmpty()) {
+                                Text(stringResource(R.string.ai_uncertainties), style = MaterialTheme.typography.titleSmall)
+                                Text(meal.uncertainties.joinToString("\n"), style = MaterialTheme.typography.bodySmall)
+                            }
+                            meal.question?.let { question ->
+                                Text(stringResource(R.string.ai_question), style = MaterialTheme.typography.titleSmall)
+                                Text(question)
+                            }
                         }
                         var raw by remember(analysis) { mutableStateOf(false) }
                         TextButton(onClick = { raw = !raw }) { Text(stringResource(R.string.ai_raw)) }
