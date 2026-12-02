@@ -256,4 +256,27 @@
     <string name="smart_recipe_note">Расчёт по типовому рецепту. Реальный состав может отличаться.</string>
     <string name="smart_recipe_source">Типовой рецепт (продукты USDA)</string>
     <string name="smart_default_type">Принят обычный варёный вариант. При необходимости измените.</string>
+    <string name="choice_small">Маленькая</string>
+    <string name="choice_regular">Обычная</string>
+    <string name="choice_large">Большая</string>
+    <string name="choice_grams">%1$d г</string>
+    <string name="choice_exact_weight">Другая / точный вес</string>
+    <string name="choice_soups">Супы</string>
+    <string name="choice_mains">Горячие блюда</string>
+    <string name="choice_sides">Гарниры</string>
+    <string name="choice_meats">Мясо и рыба</string>
+    <string name="choice_salads">Салаты</string>
+    <string name="choice_breakfast">Завтраки</string>
+    <string name="choice_fruit">Фрукты и овощи</string>
+    <string name="choice_sweets">Десерты</string>
+    <string name="choice_drinks">Напитки</string>
+    <string name="choice_fastfood">Фастфуд</string>
+    <string name="choice_categories">Выбрать категорию</string>
+    <string name="choice_photo_mode">По фотографии</string>
+    <string name="choice_catalog_mode">Выбрать блюдо</string>
+    <string name="choice_add_description">Добавить описание</string>
+    <string name="choice_confirm">Подтвердить выбор</string>
+    <string name="choice_other_answer">Другое / свой ответ</string>
+    <string name="choice_unknown">Не знаю</string>
+    <string name="choice_rename">Изменить название</string>
 </resources>

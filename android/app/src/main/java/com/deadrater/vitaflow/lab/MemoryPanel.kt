@@ -43,10 +43,7 @@ internal fun MemoryRecipePanel(meal: DiaryMeal, signatures: List<VisualSignature
             Text(meal.name,style=MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.memory_caution))
             meal.ingredients.forEach{Text(ingredientIcon(it.name)+" "+it.name)}
-            TextButton(onClick={
-                mass=meal.portion?.let{String.format(Locale.US,"%.1f",it)}.orEmpty()
-            }){Text(stringResource(R.string.memory_same_portion,meal.portion ?: 0.0))}
-            OutlinedTextField(mass,{mass=it.take(12)},label={Text(stringResource(R.string.memory_new_mass))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),modifier=Modifier.fillMaxWidth(),isError=mass.isNotBlank()&&portion==null)
+            PortionPicker(mass,meal.portion){mass=it}
             error?.let{Text(it,color=MaterialTheme.colorScheme.error)}
             if(foods!=null){
                 val totals=calculateNutrition(foods)

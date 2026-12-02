@@ -61,6 +61,8 @@ internal fun LocalAiPanel(showFood: Boolean) {
     var russian by rememberSaveable(defaultRussian) { mutableStateOf(defaultRussian) }
     var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var description by remember { mutableStateOf("") }
+    var showDescription by remember { mutableStateOf(false) }
+    var browseCatalog by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<LocalMealModel.Analysis?>(null) }
     var clarification by remember { mutableStateOf("") }
     var answers by remember { mutableStateOf<List<MealClarification>>(emptyList()) }
@@ -151,6 +153,8 @@ internal fun LocalAiPanel(showFood: Boolean) {
             }
         }
         if (showFood) {
+            ChoiceTiles(listOf(VisualChoice("photo",stringResource(R.string.choice_photo_mode),"📷"),VisualChoice("catalog",stringResource(R.string.choice_catalog_mode),"🍽️")),selected=setOf(if(browseCatalog)"catalog" else "photo"),enabled=!busy){browseCatalog=it=="catalog"}
+            if(browseCatalog){NutritionEditor();return@Column}
             TextButton(onClick = { advanced = !advanced }) { Text(stringResource(if (advanced) R.string.diary_hide else R.string.food_advanced)) }
             if (advanced) Text(stringResource(R.string.ai_food_note), style = MaterialTheme.typography.bodyMedium)
             Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp)){
@@ -203,7 +207,8 @@ internal fun LocalAiPanel(showFood: Boolean) {
             }
             reused?.let { saved -> key(saved.id) { MemoryRecipePanel(saved, signatures, onDiscard = { reused = null; memory = emptyList() }) } }
             if (reused == null) {
-            OutlinedTextField(
+            TextButton(enabled=!busy,onClick={showDescription=!showDescription}){Text(stringResource(R.string.choice_add_description))}
+            if(showDescription || description.isNotBlank()) OutlinedTextField(
                 value = description,
                 onValueChange = { description = it.take(1500); answers = emptyList(); clarification = ""; result = null },
                 label = { Text(stringResource(R.string.ai_meal_description)) },
@@ -276,18 +281,30 @@ internal fun LocalAiPanel(showFood: Boolean) {
                             meal.question?.let { question ->
                                 Text(stringResource(R.string.ai_question), style = MaterialTheme.typography.titleSmall)
                                 Text(question)
-                                OutlinedTextField(
-                                    value = clarification,
-                                    onValueChange = { clarification = it.take(600) },
-                                    enabled = !busy,
-                                    label = { Text(stringResource(R.string.nutr_answer)) },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Button(enabled = !busy && clarification.isNotBlank(), onClick = {
-                                    val updated = (answers + MealClarification(question, clarification.trim())).takeLast(5)
-                                    answers = updated
-                                    analyze(description, updated)
-                                }) { Text(stringResource(R.string.nutr_reanalyze)) }
+                                val choices=remember(question){questionChoices(question)}
+                                var picked by remember(analysis,question){mutableStateOf<Set<String>>(emptySet())}
+                                var custom by remember(analysis,question){mutableStateOf(false)}
+                                fun submit(answer:String){
+                                    val updated=(answers+MealClarification(question,answer)).takeLast(5)
+                                    answers=updated
+                                    analyze(description,updated)
+                                }
+                                if(choices.options.isNotEmpty()){
+                                    ChoiceTiles(choices.options.mapIndexed{i,o->VisualChoice(i.toString(),if(russian)o.ru else o.en,o.icon)},picked,enabled=!busy){
+                                        picked=if(choices.multiple){if(it in picked)picked-it else picked+it}else setOf(it)
+                                        clarification=""
+                                    }
+                                    Button(enabled=!busy&&picked.isNotEmpty(),onClick={
+                                        submit(choices.options.filterIndexed{i,_->i.toString() in picked}.joinToString(", "){if(russian)it.ru else it.en})
+                                    },modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.choice_confirm))}
+                                }
+                                TextButton(enabled=!busy,onClick={custom=!custom}){Text(stringResource(R.string.choice_other_answer))}
+                                if(custom){
+                                    OutlinedTextField(clarification,{clarification=it.take(600)},enabled=!busy,label={Text(stringResource(R.string.nutr_answer))},modifier=Modifier.fillMaxWidth())
+                                    Button(enabled=!busy&&clarification.isNotBlank(),onClick={submit(clarification.trim())}){Text(stringResource(R.string.nutr_reanalyze))}
+                                }
+                                TextButton(enabled=!busy,onClick={submit(if(russian)"Не знаю; оставь неизвестным, не считай это подтверждением состава." else "Unknown; leave unknown, not confirmation of ingredients.")}){Text(stringResource(R.string.choice_unknown))}
+
                             }
                         }
                         var raw by remember(analysis) { mutableStateOf(false) }

@@ -256,4 +256,27 @@
     <string name="smart_recipe_note">Estimated from a standard recipe, not your exact ingredients.</string>
     <string name="smart_recipe_source">Recipe estimate (USDA ingredients)</string>
     <string name="smart_default_type">Typical cooked variant assumed; change if needed.</string>
+    <string name="choice_small">Small</string>
+    <string name="choice_regular">Regular</string>
+    <string name="choice_large">Large</string>
+    <string name="choice_grams">%1$d g</string>
+    <string name="choice_exact_weight">Other / exact weight</string>
+    <string name="choice_soups">Soups</string>
+    <string name="choice_mains">Main dishes</string>
+    <string name="choice_sides">Side dishes</string>
+    <string name="choice_meats">Meat and fish</string>
+    <string name="choice_salads">Salads</string>
+    <string name="choice_breakfast">Breakfast</string>
+    <string name="choice_fruit">Fruit and vegetables</string>
+    <string name="choice_sweets">Desserts</string>
+    <string name="choice_drinks">Drinks</string>
+    <string name="choice_fastfood">Fast food</string>
+    <string name="choice_categories">Browse categories</string>
+    <string name="choice_photo_mode">Recognize photo</string>
+    <string name="choice_catalog_mode">Choose food</string>
+    <string name="choice_add_description">Add text description</string>
+    <string name="choice_confirm">Confirm choice</string>
+    <string name="choice_other_answer">Other / type answer</string>
+    <string name="choice_unknown">I do not know</string>
+    <string name="choice_rename">Change name</string>
 </resources>

@@ -73,41 +73,22 @@ internal fun NutritionEditor(meal: MealEstimate? = null, enabled: Boolean = true
                 }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(
-                            value = row.query,
-                            onValueChange = { rows[index] = row.copy(query = it.take(160), selected = null) },
-                            label = { Text(stringResource(R.string.nutr_search)) },
-                            enabled = enabled,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (row.selected == null) {
-                            Text(stringResource(R.string.nutr_pick), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-                            matches.forEach { food ->
-                                TextButton(enabled = enabled, onClick = {
-                                    rows[index] = row.copy(selected = food, query = food.display(ru))
-                                }) {
-                                    Column(Modifier.fillMaxWidth()) {
-                                        Text(food.display(ru))
-                                        if (ru && food.russian.isNotBlank()) Text(food.english, style = MaterialTheme.typography.labelSmall)
-                                        Text((if(food.isRecipe) stringResource(R.string.smart_recipe_source) else "USDA SR28") + " " + food.id + " · " + (food.values[0]?.toString() ?: "—") + " kcal / 100 g", style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
+                        var searchOpen by remember { mutableStateOf(false) }
+                        if(row.selected==null){
+                            fun pick(food:FoodEntry){
+                                val existing=parseGrams(row.grams)
+                                rows[index]=row.copy(selected=food,query=food.display(ru),grams=existing?.let{row.grams}?:food.typicalGrams?.let{it.toInt().toString()}.orEmpty(),estimated=if(existing!=null)row.estimated else food.typicalGrams!=null)
+                                searchOpen=false
                             }
-                            if (row.query.length >= 2 && matches.isEmpty() && catalog != null) Text(stringResource(R.string.nutr_no_match))
-                        } else {
-                            Text(row.selected.english, style = MaterialTheme.typography.bodySmall)
-                            Text((if(row.selected.isRecipe) stringResource(R.string.smart_recipe_source) else "USDA SR28") + " · " + row.selected.id, style = MaterialTheme.typography.labelSmall)
-                            TextButton(enabled = enabled, onClick = { rows[index] = row.copy(selected = null) }) { Text(stringResource(R.string.nutr_change)) }
+                            if(matches.isNotEmpty())FoodTiles(matches.take(6),ru,enabled,::pick)
+                            CatalogChoices(foods,ru,enabled,::pick)
+                            TextButton(enabled=enabled,onClick={searchOpen=!searchOpen}){Text(stringResource(R.string.smart_other))}
+                            if(searchOpen)OutlinedTextField(row.query,{rows[index]=row.copy(query=it.take(160),selected=null)},label={Text(stringResource(R.string.nutr_search))},enabled=enabled,modifier=Modifier.fillMaxWidth())
+                        }else{
+                            Text(ingredientIcon(row.selected.russian.ifBlank{row.selected.english})+" "+row.selected.display(ru),style=MaterialTheme.typography.titleMedium)
+                            TextButton(enabled=enabled,onClick={rows[index]=row.copy(selected=null)}){Text(stringResource(R.string.nutr_change))}
+                            PortionPicker(row.grams,row.selected.typicalGrams,enabled){rows[index]=row.copy(grams=it,estimated=true)}
                         }
-                        OutlinedTextField(
-                            value = row.grams,
-                            onValueChange = { rows[index] = row.copy(grams = it.take(12), estimated = false) },
-                            label = { Text(stringResource(R.string.nutr_weight)) },
-                            enabled = enabled,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            isError = row.grams.isNotBlank() && parseGrams(row.grams) == null,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                         if (row.estimated) Text(stringResource(R.string.nutr_estimated_mass), style = MaterialTheme.typography.labelSmall)
                         TextButton(enabled = enabled, onClick = { rows.removeAt(index) }) { Text(stringResource(R.string.nutr_remove)) }
                     }

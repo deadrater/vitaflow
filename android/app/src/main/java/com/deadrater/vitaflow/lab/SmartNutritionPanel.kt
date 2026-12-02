@@ -76,15 +76,7 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
             Text(stringResource(R.string.ai_portion) + ": " + (portion?.let { stringResource(R.string.ai_grams, it) } ?: stringResource(R.string.ai_unknown_mass)))
             if (current.assumedPortion) Text(stringResource(R.string.smart_assumed_mass, current.portion ?: 0.0), style = MaterialTheme.typography.bodySmall)
             TextButton(enabled = enabled, onClick = { editingPortion = !editingPortion }) { Text(stringResource(R.string.smart_adjust_portion)) }
-            if (editingPortion) OutlinedTextField(
-                value = portionText,
-                onValueChange = { portionText = it.take(12) },
-                label = { Text(stringResource(R.string.nutr_weight)) },
-                enabled = enabled,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                isError = portionText.isNotBlank() && portion == null,
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (editingPortion || portion == null) PortionPicker(portionText,current.portion,enabled){portionText=it}
             if (technical && current.inferredShares) Text(stringResource(R.string.smart_shares), style = MaterialTheme.typography.bodySmall)
             current.rows.forEachIndexed { index, row ->
                 val selectedId = selected[index]
@@ -99,27 +91,26 @@ internal fun SmartNutritionPanel(meal: MealEstimate, enabled: Boolean, signature
                 var choosing by remember(current, index) { mutableStateOf(!row.match.automatic) }
                 if (!choosing) TextButton(enabled = enabled, onClick = { choosing = true }) { Text(stringResource(R.string.nutr_change)) }
                 if (choosing) {
-                    row.match.choices.forEach { option ->
-                        FilterChip(
-                            selected = selectedId == option.id,
-                            enabled = enabled,
-                            onClick = { selected[index] = option.id; choosing = false },
-                            label = { Text(ingredientIcon(option.en) + " " + if (ru) option.ru else option.en) }
-                        )
+                    if(row.match.choices.isNotEmpty()){
+                        ChoiceTiles(row.match.choices.map{option->VisualChoice(option.id,if(ru)option.ru else option.en,ingredientIcon(option.ru))},
+                            selected=setOfNotNull(selectedId),enabled=enabled){selected[index]=it;choosing=false}
                     }
-                    var query by remember(current, index) { mutableStateOf(row.ingredient.name) }
-                    var searching by remember(current, index) { mutableStateOf(row.match.choices.isEmpty()) }
-                    TextButton(enabled = enabled, onClick = { searching = !searching }) { Text(stringResource(R.string.smart_other)) }
-                    if (searching) {
-                        OutlinedTextField(value = query, onValueChange = { query = it.take(160) }, enabled = enabled, label = { Text(stringResource(R.string.nutr_search)) }, modifier = Modifier.fillMaxWidth())
-                        var matches by remember { mutableStateOf<List<FoodEntry>>(emptyList()) }
-                        LaunchedEffect(query, foods) { matches = withContext(Dispatchers.Default) { NutritionCatalog.search(foods, query, 8) } }
-                        if(matches.isEmpty() && query.isNotBlank()) Text(stringResource(R.string.smart_no_matches),style=MaterialTheme.typography.bodySmall)
-                        matches.forEach { food ->
-                            TextButton(enabled = enabled, onClick = { selected[index] = food.id; choosing = false }) {
-                                Text(food.display(ru))
-                            }
-                        }
+                    var query by remember(current,index){mutableStateOf(row.ingredient.name)}
+                    var searching by remember(current,index){mutableStateOf(false)}
+                    var browse by remember(current,index){mutableStateOf(false)}
+                    var matches by remember(current,index){mutableStateOf<List<FoodEntry>>(emptyList())}
+                    LaunchedEffect(query,foods){
+                        matches=withContext(Dispatchers.Default){NutritionCatalog.search(foods,query,6)}
+                    }
+                    if(row.match.choices.isEmpty() || searching){
+                        FoodTiles(matches,ru,enabled){selected[index]=it.id;choosing=false}
+                    }
+                    TextButton(enabled=enabled,onClick={browse=!browse}){Text(stringResource(R.string.choice_categories))}
+                    if(browse) CatalogChoices(foods,ru,enabled){selected[index]=it.id;choosing=false}
+                    TextButton(enabled=enabled,onClick={searching=!searching}){Text(stringResource(R.string.smart_other))}
+                    if(searching){
+                        OutlinedTextField(query,{query=it.take(160)},label={Text(stringResource(R.string.nutr_search))},enabled=enabled,modifier=Modifier.fillMaxWidth())
+                        if(matches.isEmpty()&&query.isNotBlank())Text(stringResource(R.string.smart_no_matches),style=MaterialTheme.typography.bodySmall)
                     }
                     TextButton(enabled = enabled, onClick = { selected[index] = null; choosing = false }) { Text(stringResource(R.string.smart_unknown)) }
                 }

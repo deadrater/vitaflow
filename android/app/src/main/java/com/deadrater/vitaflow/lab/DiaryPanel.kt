@@ -39,7 +39,15 @@ import java.util.UUID
 internal fun ingredientIcon(label: String): String {
     val s = label.lowercase(java.util.Locale.ROOT).replace('ё','е')
     return when {
-        listOf("бульон","суп","broth","stock","soup").any { s.contains(it) } -> "🍲"
+        listOf("борщ","щи","рассольник","солянк","уха","бульон","суп","broth","stock","soup").any { s.contains(it) } -> "🍲"
+        listOf("лапш","noodle","паста","pasta","макарон","спагет") .any { s.contains(it) } -> "🍝"
+        listOf("пельмен","вареник","манты","хинкал","dumpling").any{s.contains(it)} -> "🥟"
+        listOf("пицц","pizza").any{s.contains(it)} -> "🍕"
+        listOf("бургер","burger","шаурм","shawarma").any{s.contains(it)} -> "🍔"
+        listOf("овся","каша","porridge","oatmeal").any{s.contains(it)} -> "🥣"
+        listOf("кофе","латте","капучино","coffee","espresso").any{s.contains(it)} -> "☕"
+        listOf("чай","tea").any{s.contains(it)} -> "🍵"
+        listOf("торт","печень","шоколад","cake","cookie").any{s.contains(it)} -> "🍰"
         listOf("карто","potato").any { s.contains(it) } -> "🥔"
         listOf("кур","chick").any { s.contains(it) } -> "🍗"
         listOf("говяд","beef","свин","pork","мяс","meat").any { s.contains(it) } -> "🥩"
@@ -79,10 +87,11 @@ internal fun DiarySaveButton(
     val id = rememberSaveable { UUID.randomUUID().toString() }
     var error by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf(suggestedName.take(160)) }
+    var rename by remember { mutableStateOf(false) }
     var type by remember { mutableStateOf(defaultMealType()) }
     val energy = calculateNutrition(foods).getValue(Nutrient.ENERGY)
     Button(enabled = enabled && !saving && !saved && foods.isNotEmpty() && names.size == foods.size,
-        onClick = { name = suggestedName.take(160); open = true }, modifier = Modifier.fillMaxWidth()) {
+        onClick = { name = suggestedName.take(160); rename=false; open = true }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(if (saved) R.string.diary_saved else R.string.diary_save))
     }
     error?.let { Text(it,color = MaterialTheme.colorScheme.error) }
@@ -91,10 +100,10 @@ internal fun DiarySaveButton(
         title = { Text(stringResource(R.string.diary_save)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(name,{name=it.take(160)},label={Text(stringResource(R.string.diary_name))},enabled=!saving,singleLine=true)
-                MealType.entries.forEach { option ->
-                    FilterChip(selected = type == option, onClick = {type=option},enabled=!saving,label={Text(stringResource(option.label))})
-                }
+                Text(name,style=MaterialTheme.typography.titleMedium)
+                TextButton(enabled=!saving,onClick={rename=!rename}){Text(stringResource(R.string.choice_rename))}
+                if(rename||name.isBlank())OutlinedTextField(name,{name=it.take(160)},label={Text(stringResource(R.string.diary_name))},enabled=!saving,singleLine=true)
+                ChoiceTiles(MealType.entries.map{option->VisualChoice(option.name,stringResource(option.label),when(option){MealType.BREAKFAST->"🍳";MealType.LUNCH->"🍲";MealType.DINNER->"🍽️";MealType.SNACK->"🍎"})},setOf(type.name),!saving){type=MealType.valueOf(it)}
                 if (!energy.complete) Text(stringResource(R.string.diary_partial_save),color=MaterialTheme.colorScheme.error)
             }
         },
