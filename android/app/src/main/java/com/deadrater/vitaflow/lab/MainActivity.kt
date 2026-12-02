@@ -1,0 +1,204 @@
+package com.deadrater.vitaflow.lab
+
+import android.os.Build
+import android.os.Bundle
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { LabTheme { LabApp() } }
+    }
+}
+
+private val lightColors = lightColorScheme(
+    primary = Color(0xFF08784E),
+    secondary = Color(0xFF4A6356),
+    background = Color(0xFFF5FAF6),
+    surface = Color(0xFFF5FAF6)
+)
+private val darkColors = darkColorScheme(
+    primary = Color(0xFF64E2A3),
+    secondary = Color(0xFFACCDBB),
+    background = Color(0xFF101412),
+    surface = Color(0xFF101412),
+    surfaceVariant = Color(0xFF26352C)
+)
+
+@Composable
+private fun LabTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = if (isSystemInDarkTheme()) darkColors else lightColors,
+        content = content
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LabApp() {
+    var route by rememberSaveable { mutableStateOf(LabScreen.HOME.name) }
+    val screen = LabScreen.fromRoute(route)
+    BackHandler(enabled = screen != LabScreen.HOME) { route = LabScreen.HOME.name }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(screen.titleRes())) },
+                navigationIcon = {
+                    if (screen != LabScreen.HOME) {
+                        TextButton(onClick = { route = LabScreen.HOME.name }) {
+                            Text(stringResource(R.string.back))
+                        }
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        if (screen == LabScreen.HOME) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Text(
+                        stringResource(R.string.engineering_build, BuildConfig.VERSION_NAME),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Text(stringResource(R.string.home_intro), modifier = Modifier.padding(top = 8.dp))
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(stringResource(R.string.test_device), style = MaterialTheme.typography.labelMedium)
+                            Text("${Build.MANUFACTURER} ${Build.MODEL}", style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+                items(LabScreen.modules, key = { it.name }) { module ->
+                    Card(onClick = { route = module.name }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(module.titleRes()), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(module.descriptionRes()), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                stringResource(if (module == LabScreen.DEBUG) R.string.status_available else R.string.status_planned),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item { Text(stringResource(screen.descriptionRes()), style = MaterialTheme.typography.bodyLarge) }
+                if (screen == LabScreen.DEBUG) {
+                    item { DebugPanel() }
+                } else {
+                    item {
+                        Card {
+                            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                Text(stringResource(R.string.status_planned), color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.not_implemented), modifier = Modifier.padding(top = 8.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebugPanel() {
+    var uptime by rememberSaveable { mutableStateOf(SystemClock.elapsedRealtime() / 1000) }
+    Card {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DebugRow(stringResource(R.string.debug_version), BuildConfig.VERSION_NAME)
+            DebugRow(stringResource(R.string.debug_package), BuildConfig.APPLICATION_ID)
+            DebugRow(stringResource(R.string.debug_build_type), BuildConfig.BUILD_TYPE)
+            DebugRow(stringResource(R.string.debug_device), "${Build.MANUFACTURER} ${Build.MODEL}")
+            DebugRow(stringResource(R.string.debug_android), "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            DebugRow(stringResource(R.string.debug_abi), Build.SUPPORTED_ABIS.joinToString())
+            DebugRow(stringResource(R.string.debug_uptime), stringResource(R.string.seconds_value, uptime))
+            TextButton(onClick = { uptime = SystemClock.elapsedRealtime() / 1000 }) {
+                Text(stringResource(R.string.refresh))
+            }
+            Text(stringResource(R.string.debug_privacy), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun DebugRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+    }
+    HorizontalDivider()
+}
+
+@StringRes
+private fun LabScreen.titleRes(): Int = when (this) {
+    LabScreen.HOME -> R.string.app_name
+    LabScreen.HEALTH -> R.string.health_title
+    LabScreen.FOOD -> R.string.food_title
+    LabScreen.AI -> R.string.ai_title
+    LabScreen.NUTRITION -> R.string.nutrition_title
+    LabScreen.BENCHMARK -> R.string.benchmark_title
+    LabScreen.CLOUD -> R.string.cloud_title
+    LabScreen.DEBUG -> R.string.debug_title
+}
+
+@StringRes
+private fun LabScreen.descriptionRes(): Int = when (this) {
+    LabScreen.HOME -> R.string.home_intro
+    LabScreen.HEALTH -> R.string.health_description
+    LabScreen.FOOD -> R.string.food_description
+    LabScreen.AI -> R.string.ai_description
+    LabScreen.NUTRITION -> R.string.nutrition_description
+    LabScreen.BENCHMARK -> R.string.benchmark_description
+    LabScreen.CLOUD -> R.string.cloud_description
+    LabScreen.DEBUG -> R.string.debug_description
+}

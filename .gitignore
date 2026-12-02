@@ -1,0 +1,23 @@
+# Gradle / Android Studio
+.gradle/
+**/.gradle/
+**/build/
+**/.kotlin/
+**/local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+*.hprof
+.cxx/
+**/.cxx/
+**/captures/
+# Secrets and local config
+.env
+.env.*
+!.env.example
+**/secrets.properties
+.DS_Store
+Thumbs.db

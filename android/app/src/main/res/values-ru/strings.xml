@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VITAFLOW LAB</string>
+    <string name="engineering_build">ИНЖЕНЕРНАЯ СБОРКА · %1$s</string>
+    <string name="home_intro">Технический прототип. Выберите модуль для просмотра статуса разработки.</string>
+    <string name="test_device">ТЕСТОВОЕ УСТРОЙСТВО</string>
+    <string name="back">Назад</string>
+    <string name="refresh">Обновить</string>
+    <string name="status_available">ДОСТУПНО</string>
+    <string name="status_planned">ЗАПЛАНИРОВАНО</string>
+    <string name="not_implemented">Экран-заглушка для навигации. Сбор данных здоровья и фотографий пока не реализован.</string>
+    <string name="health_title">Health Connect</string>
+    <string name="health_description">Разрешения, типы записей, источники данных и проверка синхронизации.</string>
+    <string name="food_title">Распознавание еды</string>
+    <string name="food_description">Тестирование анализа 1–5 фотографий одного приёма пищи.</string>
+    <string name="ai_title">Менеджер моделей ИИ</string>
+    <string name="ai_description">Загрузка локальных моделей, выбор провайдеров и тестирование.</string>
+    <string name="nutrition_title">База питания</string>
+    <string name="nutrition_description">Поиск продуктов, штрихкоды и расчёт нутриентов.</string>
+    <string name="benchmark_title">Бенчмарки</string>
+    <string name="benchmark_description">Точность, задержка, память, нагрев и стоимость.</string>
+    <string name="cloud_title">Облако и синхронизация</string>
+    <string name="cloud_description">Supabase, авторизация и эксперименты с офлайн-синхронизацией.</string>
+    <string name="debug_title">DEBUG-консоль</string>
+    <string name="debug_description">Локальная диагностика сборки и устройства. Идентификаторы и данные здоровья не отправляются.</string>
+    <string name="debug_version">Версия</string>
+    <string name="debug_package">Пакет</string>
+    <string name="debug_build_type">Тип сборки</string>
+    <string name="debug_device">Устройство</string>
+    <string name="debug_android">Android</string>
+    <string name="debug_abi">Архитектура CPU</string>
+    <string name="debug_uptime">Время работы</string>
+    <string name="seconds_value">%1$d с</string>
+    <string name="debug_privacy">Информация отображается локально. Эта сборка не запрашивает доступ к сети.</string>
+</resources>
