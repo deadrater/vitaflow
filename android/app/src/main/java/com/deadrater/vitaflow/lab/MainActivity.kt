@@ -12,7 +12,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -104,6 +103,7 @@ private fun LabApp() {
                     )
                     Text(stringResource(R.string.home_intro), modifier = Modifier.padding(top = 8.dp))
                 }
+                item { UpdatePanel() }
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -118,7 +118,7 @@ private fun LabApp() {
                             Text(stringResource(module.titleRes()), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(module.descriptionRes()), style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                stringResource(if (module == LabScreen.DEBUG) R.string.status_available else R.string.status_planned),
+                                stringResource(if (module == LabScreen.DEBUG || module == LabScreen.HEALTH) R.string.status_available else R.string.status_planned),
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelMedium
                             )
@@ -135,6 +135,8 @@ private fun LabApp() {
                 item { Text(stringResource(screen.descriptionRes()), style = MaterialTheme.typography.bodyLarge) }
                 if (screen == LabScreen.DEBUG) {
                     item { DebugPanel() }
+                } else if (screen == LabScreen.HEALTH) {
+                    item { HealthInspector() }
                 } else {
                     item {
                         Card {

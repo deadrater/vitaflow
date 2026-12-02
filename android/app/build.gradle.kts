@@ -11,8 +11,23 @@ android {
         applicationId = "com.deadrater.vitaflow.lab"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.0.1-alpha"
+        versionCode = providers.gradleProperty("labVersionCode").orNull?.toInt() ?: 2
+        versionName = "0.0.2-alpha"
+    }
+
+    val signingPath = System.getenv("LAB_KEYSTORE_PATH")
+    if (!signingPath.isNullOrBlank()) {
+        signingConfigs {
+            create("lab") {
+                storeFile = file(signingPath)
+                storePassword = System.getenv("LAB_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("LAB_KEY_ALIAS")
+                keyPassword = System.getenv("LAB_KEY_PASSWORD")
+            }
+        }
+        buildTypes {
+            getByName("debug") { signingConfig = signingConfigs.getByName("lab") }
+        }
     }
 
     buildFeatures {
@@ -35,6 +50,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
